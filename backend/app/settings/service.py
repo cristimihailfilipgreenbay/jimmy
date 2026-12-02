@@ -59,7 +59,6 @@ class TutorSettings:
     temperature: float = DEFAULT_TEMPERATURE
     max_tokens: int = DEFAULT_MAX_TOKENS
     disabled: frozenset[str] = frozenset()
-    show_usage: bool = True
 
 
 def resolve(row: Settings | None) -> TutorSettings:
@@ -76,7 +75,6 @@ def resolve(row: Settings | None) -> TutorSettings:
         disabled=frozenset(
             name for name, on in (row.tools or {}).items() if on is False
         ),
-        show_usage=row.show_usage,
     )
 
 

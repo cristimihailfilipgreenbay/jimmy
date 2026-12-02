@@ -86,7 +86,6 @@ def row(**values):
         "temperature": None,
         "max_tokens": None,
         "tools": {},
-        "show_usage": True,
     }
     return SimpleNamespace(**{**base, **values})
 

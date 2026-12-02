@@ -4,8 +4,9 @@ from datetime import datetime, timedelta
 from fastapi import APIRouter, Query
 from sqlalchemy import func, select
 
-from app.chat.compaction import history_tokens
+from app.chat.compaction import context_for
 from app.chat.models import Message, Thread
+from app.chat.schemas import ContextOut
 from app.config import get_settings
 from app.db import SessionDep
 from app.documents.models import Document
@@ -13,9 +14,8 @@ from app.errors import ApiError
 from app.ledger.models import ModelCall
 from app.ledger.service import day_start, spent_since, student_limit
 from app.settings.models import Settings
-from app.settings.openrouter import ModelListUnavailable, context_window, fetch_models
+from app.settings.openrouter import ModelListUnavailable, fetch_models
 from app.settings.schemas import (
-    ContextOut,
     ModelOut,
     SettingsIn,
     SettingsOut,
@@ -60,7 +60,6 @@ def _out(session, student_id: uuid.UUID, row: Settings | None) -> SettingsOut:
             )
             for name, (label, description) in TOOLS.items()
         ],
-        show_usage=tutor.show_usage,
         embedding_model=env.embedding_model,
         embedding_dimensions=env.embedding_dimensions,
         embedding_locked=locked,
@@ -104,8 +103,6 @@ def update_settings(body: SettingsIn, student: StudentDep, session: SessionDep):
     if body.tools is not None:
         # A new dict, so the JSON column notices the change.
         row.tools = {**(row.tools or {}), **body.tools}
-    if body.show_usage is not None:
-        row.show_usage = body.show_usage
     if body.daily_limit_usd is not None:
         row.daily_limit_usd = body.daily_limit_usd
     session.commit()
@@ -205,11 +202,4 @@ def _context(session, student_id: uuid.UUID) -> ContextOut | None:
         )
     )
     model = resolve(session.get(Settings, student_id)).tutor_model
-    window = context_window(model)
-    return ContextOut(
-        model=model,
-        window_tokens=window,
-        used_tokens=history_tokens(thread, rows),
-        threshold_tokens=int(window * get_settings().compaction_threshold),
-        summarised=thread.summary is not None,
-    )
+    return context_for(thread, rows, model)

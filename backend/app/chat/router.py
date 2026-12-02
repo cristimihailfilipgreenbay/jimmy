@@ -11,7 +11,12 @@ from pydantic import ValidationError
 from sqlalchemy import case, func, select, tuple_
 
 from app.chat.agent import ModelNotConfigured, build_agent
-from app.chat.compaction import compact_if_needed, model_history
+from app.chat.compaction import (
+    CompactionFailed,
+    compact,
+    context_for,
+    model_history,
+)
 from app.chat.dependencies import ThreadDep
 from app.chat.events import stream_event
 from app.chat.models import Message, Thread
@@ -25,6 +30,7 @@ from app.chat.runner import (
     run_turn,
 )
 from app.chat.schemas import (
+    ContextOut,
     MessageIn,
     MessageOut,
     ThreadItemOut,
@@ -174,6 +180,47 @@ def _turn_order():
     return case((Message.role == "user", 0), else_=1)
 
 
+@router.get("/threads/{thread_id}/context", response_model=ContextOut)
+def thread_context(thread: ThreadDep, student: StudentDep, session: SessionDep):
+    """How full the Tutor model's context window is for this chat, and whether the Student
+    can summarise the older messages (the chat offers it past `COMPACTION_THRESHOLD`)."""
+    tutor = load_tutor_settings(session, student.id)
+    return context_for(thread, _messages(session, thread), tutor.tutor_model)
+
+
+@router.post("/threads/{thread_id}/compact", response_model=ContextOut)
+def compact_thread(thread: ThreadDep, student: StudentDep, session: SessionDep):
+    """Replace the older messages of a long chat by a Conversation summary, when the
+    Student asks (the `/compact` command or the button). The last messages stay."""
+    rows = _messages(session, thread)
+    tutor = load_tutor_settings(session, student.id)
+    try:
+        with call_scope(thread.space_id):
+            compact(session, thread, rows)
+    except CompactionFailed as exc:
+        if not context_for(thread, rows, tutor.tutor_model).compactable:
+            raise ApiError(
+                409, "nothing_to_compact", "There is nothing to summarise yet."
+            ) from exc
+        raise ApiError(
+            502,
+            "upstream_unavailable",
+            "Jimmy couldn't summarise this chat. Try again in a moment.",
+        ) from exc
+    return context_for(thread, rows, tutor.tutor_model)
+
+
+def _messages(session, thread: Thread) -> list[Message]:
+    """Every message of the chat, oldest first, the question before its answer."""
+    return list(
+        session.scalars(
+            select(Message)
+            .where(Message.thread_id == thread.id)
+            .order_by(Message.created_at, Message.role.desc())
+        )
+    )
+
+
 @router.get("/threads/{thread_id}/messages", response_model=CursorPage[MessageOut])
 def list_messages(
     thread: ThreadDep,
@@ -258,13 +305,7 @@ def send_message(
     body: MessageIn, thread: ThreadDep, student: StudentDep, session: SessionDep
 ):
     """Store the question and stream the answer as server-sent events."""
-    earlier = list(
-        session.scalars(
-            select(Message)
-            .where(Message.thread_id == thread.id)
-            .order_by(Message.created_at, Message.role.desc())
-        )
-    )
+    earlier = _messages(session, thread)
     space = session.get(Space, thread.space_id)
     profile = session.get(Profile, student.id)
     tutor = load_tutor_settings(session, student.id)
@@ -296,8 +337,6 @@ def send_message(
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
-    with call_scope(thread.space_id):
-        compact_if_needed(session, thread, earlier, tutor.tutor_model)
     history = model_history(thread, earlier)
     events = run_turn(
         thread_id=thread.id,

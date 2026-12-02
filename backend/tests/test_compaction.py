@@ -8,11 +8,14 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from app.chat import compaction
 from app.chat.compaction import (
-    compact_if_needed,
+    CompactionFailed,
+    compact,
+    context_for,
     estimate_tokens,
     live_messages,
     model_history,
     needs_compaction,
+    should_offer,
 )
 from app.ledger.service import DailyLimitReached
 
@@ -78,15 +81,43 @@ def test_compaction_starts_past_the_threshold_only():
     assert needs_compaction(601, 1000, 0.6)
 
 
-def test_a_short_chat_is_left_alone():
-    t, rows, model = thread(), chat(3), Summariser()
-    assert not compact_if_needed(Session(), t, rows, "m", model)
-    assert model.seen == [] and t.summary is None
+def test_a_short_chat_is_not_offered_a_summary_and_has_nothing_to_summarise():
+    t, rows = thread(), chat(4)
+    context = context_for(t, rows, "m")
+    assert not should_offer(context)
+    assert context.compactable
+    assert not context_for(thread(), chat(3)[:6], "m").compactable
+    with pytest.raises(CompactionFailed):
+        compact(Session(), thread(), chat(3)[:6], Summariser())
+
+
+def test_a_long_chat_is_offered_a_summary_but_not_given_one():
+    t, rows = thread(), chat(10)
+    context = context_for(t, rows, "m")
+    assert should_offer(context)
+    assert context.window_tokens == 1000 and context.threshold_tokens == 600
+    assert t.summary is None
+
+
+def test_a_summarised_chat_is_not_offered_another_until_it_grows_again():
+    t, rows = thread(), chat(10)
+    compact(Session(), t, rows, Summariser())
+    context = context_for(t, rows, "m")
+    assert context.summarised
+    assert not should_offer(context)
+    assert not context.compactable
+
+
+def test_asking_for_a_summary_works_below_the_threshold_too():
+    t, rows = thread(), chat(5)
+    compact(Session(), t, rows, Summariser())
+    assert t.summary == "They study osmosis."
+    assert t.summary_through == rows[-7].id
 
 
 def test_a_long_chat_keeps_the_last_six_messages_and_summarises_the_rest():
     t, rows, model, session = thread(), chat(10), Summariser(), Session()
-    assert compact_if_needed(session, t, rows, "m", model)
+    compact(session, t, rows, model)
     assert t.summary == "They study osmosis."
     assert t.summary_through == rows[-7].id
     assert live_messages(rows, t.summary_through) == rows[-6:]
@@ -99,10 +130,10 @@ def test_a_long_chat_keeps_the_last_six_messages_and_summarises_the_rest():
 
 def test_a_second_summary_builds_on_the_first():
     t, rows, model = thread(), chat(10), Summariser("one")
-    compact_if_needed(Session(), t, rows, "m", model)
+    compact(Session(), t, rows, model)
     rows += chat(10)
     model.text = "two"
-    assert compact_if_needed(Session(), t, rows, "m", model)
+    compact(Session(), t, rows, model)
     assert "Summary so far:\none" in model.seen[1][0][1].content
     assert t.summary == "two"
     assert t.summary_through == rows[-7].id
@@ -110,7 +141,7 @@ def test_a_second_summary_builds_on_the_first():
 
 def test_the_tutor_gets_the_summary_then_the_messages_it_does_not_cover():
     t, rows = thread(), chat(10)
-    compact_if_needed(Session(), t, rows, "m", Summariser())
+    compact(Session(), t, rows, Summariser())
     history = model_history(t, rows)
     assert isinstance(history[0], SystemMessage)
     assert "They study osmosis." in history[0].content
@@ -125,17 +156,14 @@ def test_a_chat_without_a_summary_is_sent_whole():
 
 def test_a_summary_that_cannot_be_written_leaves_the_chat_as_it_was():
     t, rows = thread(), chat(10)
-    assert not compact_if_needed(
-        Session(), t, rows, "m", Summariser(error=TimeoutError())
-    )
+    with pytest.raises(CompactionFailed):
+        compact(Session(), t, rows, Summariser(error=TimeoutError()))
     assert t.summary is None and t.summary_through is None
 
 
 def test_the_daily_limit_is_not_hidden():
     with pytest.raises(DailyLimitReached):
-        compact_if_needed(
-            Session(), thread(), chat(10), "m", Summariser(error=DailyLimitReached())
-        )
+        compact(Session(), thread(), chat(10), Summariser(error=DailyLimitReached()))
 
 
 def test_a_vanished_boundary_message_falls_back_to_the_whole_chat():

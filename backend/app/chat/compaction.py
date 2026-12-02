@@ -11,6 +11,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from app.chat.models import Message, Thread
 from app.chat.runner import history_messages
+from app.chat.schemas import ContextOut
 from app.config import get_settings
 from app.ledger.clients import chat_model
 from app.ledger.service import DailyLimitReached
@@ -73,43 +74,61 @@ def summarise(model, previous: str | None, messages: list[Message]) -> str:
     ]
 
 
-def compact_if_needed(
-    session, thread: Thread, rows: list[Message], tutor_model: str, model=None
-) -> bool:
-    """Replace the older messages by a summary when the history is too long. True when it
-    did. A summary that cannot be written leaves the chat as it was: the turn goes on with
-    the full history (and `DailyLimitReached` is not hidden)."""
-    settings = get_settings()
+class CompactionFailed(Exception):
+    """The summary could not be written: the chat is left as it was."""
+
+
+def messages_to_summarise(thread: Thread, rows: list[Message]) -> list[Message]:
+    """Every message the summary does not cover yet, except the last few."""
     live = live_messages(rows, thread.summary_through)
-    old = (
-        live[: -settings.compaction_keep_messages]
-        if settings.compaction_keep_messages
-        else live
+    keep = get_settings().compaction_keep_messages
+    return live[:-keep] if keep else live
+
+
+def context_for(thread: Thread, rows: list[Message], tutor_model: str) -> ContextOut:
+    """How full the model's window is for this chat, and whether summarising would help."""
+    settings = get_settings()
+    window = context_window(tutor_model)
+    return ContextOut(
+        model=tutor_model,
+        window_tokens=window,
+        used_tokens=history_tokens(thread, rows),
+        threshold_tokens=int(window * settings.compaction_threshold),
+        summarised=thread.summary is not None,
+        compactable=bool(messages_to_summarise(thread, rows)),
     )
+
+
+def should_offer(context: ContextOut) -> bool:
+    """Past the threshold with something to summarise: the Student is asked, never made."""
+    return context.compactable and needs_compaction(
+        context.used_tokens, context.window_tokens, get_settings().compaction_threshold
+    )
+
+
+def compact(session, thread: Thread, rows: list[Message], model=None) -> None:
+    """Replace the older messages by a summary, when the Student asked for it. Raises
+    `CompactionFailed` (the chat is unchanged) or `DailyLimitReached`."""
+    settings = get_settings()
+    old = messages_to_summarise(thread, rows)
     if not old:
-        return False
-    tokens = history_tokens(thread, rows)
-    if not needs_compaction(
-        tokens, context_window(tutor_model), settings.compaction_threshold
-    ):
-        return False
+        raise CompactionFailed("There is nothing to summarise yet.")
     if model is None:
         if not settings.background_model or not settings.openrouter_api_key:
-            return False
+            raise CompactionFailed("No model is set up to write the summary.")
         model = chat_model("summary", settings.background_model, temperature=0.2)
     try:
         summary = summarise(model, thread.summary, old)
     except DailyLimitReached:
         raise
-    except Exception:
+    except Exception as exc:
         log.warning("Could not summarise chat %s", thread.id, exc_info=True)
-        return False
+        raise CompactionFailed(str(exc)) from exc
     if not summary:
-        return False
+        raise CompactionFailed("The summary came back empty.")
     thread.summary = summary
     thread.summary_through = old[-1].id
     session.commit()
-    return True
 
 
 def model_history(thread: Thread, rows: list[Message]) -> list:

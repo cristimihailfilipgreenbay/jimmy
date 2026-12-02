@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "contract:types": "npx --yes openapi-typescript@7.13.0 openapi.json --default-non-nullable false -o src/lib/api-types.ts",
     "preview": "vite preview"
   },
   "dependencies": {

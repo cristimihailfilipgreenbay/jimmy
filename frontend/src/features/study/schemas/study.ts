@@ -43,7 +43,7 @@ export const sessionSchema = z.object({
   id: z.uuid(),
   thread_id: z.uuid(),
   space_id: z.uuid(),
-  kind: z.string(),
+  kind: z.enum(['quiz', 'test']),
   // The kind of question it asks; a session saved before this was kept counts as mixed.
   format: z.string().default('mixed'),
   status: z.enum(['active', 'finished']),
@@ -61,7 +61,7 @@ export const feedbackSchema = z.object({
   position: z.number(),
   topic_id: z.uuid(),
   topic: z.string(),
-  type: z.string(),
+  type: z.enum(['multiple_choice', 'short_answer', 'essay']),
   prompt: z.string(),
   options: z.array(z.string()).nullable(),
   answer: z.string(),
@@ -74,7 +74,7 @@ export const feedbackSchema = z.object({
   criteria: z.array(z.object({ criterion: z.string(), met: z.number(), comment: z.string() })).nullish(),
   source: sourceSchema,
   topic_weak: z.boolean(),
-  graded_by: z.string(),
+  graded_by: z.enum(['auto', 'student']),
   decision: z.enum(DISPUTE_DECISIONS).nullish(),
 })
 export type Feedback = z.infer<typeof feedbackSchema>

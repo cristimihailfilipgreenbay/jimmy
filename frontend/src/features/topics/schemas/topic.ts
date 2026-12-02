@@ -27,8 +27,12 @@ export type TopicReviewPayload = z.infer<typeof topicReviewPayloadSchema>
 
 export const threadDetailSchema = z.object({
   id: z.uuid(),
+  space_id: z.uuid(),
+  kind: z.string(),
+  title: z.string(),
+  created_at: z.string(),
   interrupt: z
-    .object({ interrupt_id: z.string(), kind: z.string(), payload: z.unknown() })
+    .object({ interrupt_id: z.string(), kind: z.string(), payload: z.record(z.string(), z.unknown()) })
     .nullable(),
 })
 

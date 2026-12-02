@@ -46,11 +46,11 @@ export const messageSchema = z.object({
   tokens_out: z.number().nullable(),
   cost_usd: z.number().nullable(),
   trace_id: z.string().nullable(),
-  model: z.string().nullable(),
+  model: z.string().nullish(),
   created_at: z.string(),
   // The Student's 👍/👎 on this answer, and why.
-  rating: z.enum(['up', 'down']).nullable(),
-  rating_comment: z.string().nullable(),
+  rating: z.enum(['up', 'down']).nullish(),
+  rating_comment: z.string().nullish(),
 })
 export type Message = z.infer<typeof messageSchema>
 export const messagesPageSchema = cursorPage(messageSchema)
@@ -76,8 +76,8 @@ export const streamEventSchema = z.discriminatedUnion('type', [
     type: z.literal('tool_call'),
     tool: z.string(),
     status: z.enum(['started', 'finished', 'failed']),
-    description: z.string().optional(),
-    found: z.number().optional(),
+    description: z.string().nullish(),
+    found: z.number().nullish(),
   }),
   z.object({ type: z.literal('citation') }).extend(citationSchema.shape),
   z.object({ type: z.literal('interrupt'), interrupt_id: z.string(), kind: z.literal('conflict'), payload: conflictPayloadSchema }),

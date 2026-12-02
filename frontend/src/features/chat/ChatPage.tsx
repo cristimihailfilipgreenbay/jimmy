@@ -211,7 +211,7 @@ export function ChatPage() {
                 tools={chat.pills[m.id]}
                 spaceId={space.id}
                 conflicts={chat.conflicts[m.id]}
-                rated={{ rating: m.rating, comment: m.rating_comment }}
+                rated={{ rating: m.rating ?? null, comment: m.rating_comment ?? null }}
                 onRate={(rating, comment) => rate.mutateAsync({ messageId: m.id, rating, comment })}
                 usage={showUsage && m.tokens_in !== null ? { tokensIn: m.tokens_in, tokensOut: m.tokens_out ?? 0, costUsd: m.cost_usd } : undefined}
               />

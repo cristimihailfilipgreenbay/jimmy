@@ -16,7 +16,7 @@ depends_on = None
 def upgrade() -> None:
     op.execute(
         "ALTER TABLE chunks ADD COLUMN tsv tsvector "
-        "GENERATED ALWAYS AS (to_tsvector('english', text)) STORED"
+        "GENERATED ALWAYS AS (to_tsvector('english', coalesce(section, '') || ' ' || text)) STORED"
     )
     op.execute("CREATE INDEX ix_chunks_tsv ON chunks USING gin (tsv)")
 

@@ -35,6 +35,11 @@ class ChunkDraft:
     section: str | None
     token_count: int
 
+    def embedding_text(self) -> str:
+        """What is embedded: the passage under its section title, so a chunk about
+        chemiosmosis is found by that word even where its own text says "the process"."""
+        return f"{self.section}\n\n{self.text}" if self.section else self.text
+
 
 @dataclass(frozen=True)
 class _Piece:

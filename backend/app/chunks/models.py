@@ -62,10 +62,13 @@ class Chunk(Base):
     )
     chunk_index: Mapped[int] = mapped_column(Integer)
     text: Mapped[str] = mapped_column(Text)
-    # Filled by Postgres from `text`; never written by the app.
+    # Filled by Postgres from `section` and `text`; never written by the app.
     tsv: Mapped[str] = mapped_column(
         TSVECTOR,
-        Computed("to_tsvector('english', text)", persisted=True),
+        Computed(
+            "to_tsvector('english', coalesce(section, '') || ' ' || text)",
+            persisted=True,
+        ),
         deferred=True,
     )
     page_start: Mapped[int | None] = mapped_column(Integer)

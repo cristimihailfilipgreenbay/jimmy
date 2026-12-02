@@ -151,7 +151,9 @@ def build_ingestion_graph(
 
     def embed_node(state: IngestionState) -> IngestionState:
         _set_status(factory, state["document_id"], "embedding")
-        return {"vectors": embed([c["text"] for c in state["chunks"]])}
+        return {
+            "vectors": embed([_to_draft(c).embedding_text() for c in state["chunks"]])
+        }
 
     def store(state: IngestionState) -> IngestionState:
         model = get_settings().embedding_model

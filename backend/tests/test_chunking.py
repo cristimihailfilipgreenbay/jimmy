@@ -51,3 +51,11 @@ def test_bold_marks_and_textbook_boxes_do_not_become_sections():
     # The box title keeps the section the Student is reading in.
     assert sections[1] == "7.4 Oxidative Phosphorylation"
     assert sections[-1] == "Chemiosmosis"
+
+
+def test_the_embedded_text_starts_with_the_section_title():
+    md = "## Chemiosmosis\n\nThe process makes ATP."
+    (chunk,) = chunk_pages([Page(None, md)])
+    assert chunk.embedding_text().startswith("Chemiosmosis\n\n")
+    (plain,) = chunk_pages([Page(None, "No heading here.")])
+    assert plain.embedding_text() == "No heading here."

@@ -25,7 +25,7 @@ Accent = Literal[
 class SpaceOut(BaseModel):
     id: uuid.UUID
     name: str
-    accent: str
+    accent: Accent
     course: str | None
     library_enabled: bool
     created_at: datetime
@@ -45,7 +45,7 @@ class SpacesPage(CursorPage[SpaceCardOut]):
     """One page of the Student's Study Spaces, newest first."""
 
     # The colours the Student's Spaces use, so a new one can start with an unused colour.
-    accents: list[str]
+    accents: list[Accent]
 
 
 class SpaceIn(BaseModel):

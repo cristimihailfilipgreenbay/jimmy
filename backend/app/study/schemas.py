@@ -6,9 +6,14 @@ from pydantic import BaseModel, Field
 
 from app.study.questions import MAX_ESSAY_CHARS
 
+QuestionType = Literal["multiple_choice", "short_answer", "essay"]
+SessionKind = Literal["quiz", "test"]
+# The Student's decision on a Dispute.
+Decision = Literal["correct", "incorrect", "unsure"]
+
 
 class SessionIn(BaseModel):
-    kind: Literal["quiz", "test"] = "quiz"
+    kind: SessionKind = "quiz"
     # The kind of question: one, or a mix (a Test is always mixed).
     format: Literal["multiple_choice", "short_answer", "essay", "mixed"] = "mixed"
     # Empty means every Topic in the Study Space.
@@ -23,7 +28,7 @@ class QuestionOut(BaseModel):
     topic_id: uuid.UUID
     topic: str
     position: int
-    type: Literal["multiple_choice", "short_answer", "essay"]
+    type: QuestionType
     prompt: str
     options: list[str] | None
     difficulty: str
@@ -53,7 +58,7 @@ class FeedbackOut(BaseModel):
     position: int
     topic_id: uuid.UUID
     topic: str
-    type: str
+    type: QuestionType
     prompt: str
     options: list[str] | None
     answer: str
@@ -62,9 +67,9 @@ class FeedbackOut(BaseModel):
     correct_answer: str
     explanation: str
     # Whether the Student's own decision set this result.
-    graded_by: str = "auto"
+    graded_by: Literal["auto", "student"]
     # The Student's decision on a Dispute: correct, incorrect or unsure.
-    decision: str | None = None
+    decision: Decision | None = None
     # The grader's note on a written answer.
     note: str | None
     # Essay only: the rubric and how the answer did against it.
@@ -107,9 +112,9 @@ class SessionOut(BaseModel):
     # A Dispute is answered at POST /threads/{thread_id}/resume.
     thread_id: uuid.UUID
     space_id: uuid.UUID
-    kind: str
+    kind: SessionKind
     format: str
-    status: str
+    status: Literal["active", "finished"]
     question_count: int
     answered: int
     difficulty: str
@@ -158,7 +163,7 @@ class PastSessionOut(BaseModel):
     """A finished Quiz or Test, one row of the past sessions list."""
 
     id: uuid.UUID
-    kind: str
+    kind: SessionKind
     format: str
     finished_at: datetime
     score: int
@@ -182,7 +187,7 @@ class PastSessionsOut(BaseModel):
 
 class RecapOut(BaseModel):
     session_id: uuid.UUID
-    kind: str
+    kind: SessionKind
     format: str
     finished_at: datetime | None
     weak_left: list[str]

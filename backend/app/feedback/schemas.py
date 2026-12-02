@@ -10,7 +10,7 @@ class FeedbackIn(BaseModel):
 
 class FeedbackOut(BaseModel):
     message_id: str
-    rating: str
+    rating: Literal["up", "down"]
     comment: str | None
     # True when this rating made Jimmy propose a style change (see /profile/facts).
     style_proposed: bool

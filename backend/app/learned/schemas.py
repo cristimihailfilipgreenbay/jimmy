@@ -20,3 +20,13 @@ class LearnedMaterialOut(BaseModel):
     used_in_answers: int
 
     model_config = {"from_attributes": True}
+
+
+class PromotionReply(BaseModel):
+    """What the Tutor's Promotion decision replies with (ADR 0005)."""
+
+    save: bool
+    reason: str
+    relevant: bool
+    reputable: bool
+    stable: bool

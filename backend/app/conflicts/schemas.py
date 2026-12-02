@@ -18,3 +18,9 @@ class ConflictOut(BaseModel):
     other_excerpt: str
 
     model_config = {"from_attributes": True}
+
+
+class ComparisonReply(BaseModel):
+    """What the comparing model replies with (ADR 0005)."""
+
+    verdict: Literal["agree", "contradict", "unrelated"]

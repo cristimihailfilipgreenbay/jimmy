@@ -119,7 +119,11 @@ It builds two Study Spaces, asks a golden set of 20 questions to the real Tutor,
 ```bash
 docker compose exec backend pytest     # unit tests, with a fake model
 docker compose exec backend ruff check
+docker compose exec backend pyright
+cd frontend && npm run lint && npm run build   # the build also checks the Zod schemas against the backend
 ```
+
+The same checks run in GitHub Actions on every pull request.
 
 ## Design decisions
 

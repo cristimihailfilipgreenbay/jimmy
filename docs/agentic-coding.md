@@ -21,7 +21,7 @@ How Jimmy is built with a coding agent (Claude Code), and how its output is chec
 - **Unit tests on the seams** that matter, with a fake model: Weak Topic rule, Promotion gate, Citation check, cost calculation, chunking, grading and Dispute routing, the retrieval `space_id` guard.
 - **Evaluation** (`eval/`): Ragas scores and custom checks on a golden set, run against the real models. A change to retrieval, prompts or models is judged by this report (see issue 76 for the regression gate).
 - **Code review** with the `code-review` skill before a PR is opened, against the repo's own standards and the issue's spec.
-- **Static checks:** Ruff and oxlint today; Pyright, the build and a contract check against the Zod schemas arrive with issue 70.
+- **Static checks in CI** on every PR: Ruff, Pyright, oxlint and the frontend build, plus a contract check that fails when a Zod schema stops matching the backend's OpenAPI types.
 - **Running the app.** UI changes are checked in the running app, against the prototype, not only by type-checking.
 
 ## Limits

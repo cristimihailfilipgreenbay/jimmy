@@ -26,13 +26,26 @@ Schemas: Pydantic on the backend, Zod on the frontend (parse every response in `
 cp .env.example .env && docker compose up -d
 docker compose exec backend pytest
 docker compose exec backend ruff check
+docker compose exec backend pyright
+cd frontend && npm run lint && npm run build
 docker compose exec backend python -m app.library.seed
 docker compose exec backend python -m eval.run     # calls real models, costs money
 ```
 
+## Contract between backend and frontend
+
+The frontend's types for the API are generated from the backend's OpenAPI schema into `frontend/src/lib/api-types.ts` (committed), and `frontend/src/contract.ts` makes `tsc` fail when a Zod schema stops matching its backend model. After you change a response model or a stream event, regenerate and commit:
+
+```bash
+docker compose exec backend python -m app.openapi > frontend/openapi.json   # gitignored
+cd frontend && npm run contract:types
+```
+
+CI regenerates the file and fails if it differs. Stream events are Pydantic models in `backend/app/chat/events.py` and are checked before they are sent; a reply or event the frontend cannot parse is logged to the console and shown as an error, never dropped.
+
 ## Testing
 
-Unit tests only, for critical backend logic, with a fake model: Weak Topic rule, Promotion gate, Citation check, cost calculation, chunking, grading and Dispute routing, the retrieval `space_id` guard. No integration or frontend tests. Real-model checks are manual; evaluation (`eval/`) runs outside the test suite.
+Unit tests only, for critical backend logic, with a fake model: Weak Topic rule, Promotion gate, Citation check, cost calculation, chunking, grading and Dispute routing, the retrieval `space_id` guard. No integration or frontend tests. CI (`.github/workflows/ci.yml`) runs Ruff, Pyright, pytest, oxlint, the frontend build and the contract check on every PR. Real-model checks are manual; evaluation (`eval/`) runs outside the test suite.
 
 ## Issue workflow
 

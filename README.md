@@ -2,7 +2,7 @@
 
 An AI study tutor for university students, built with FastAPI, LangGraph and React. This README is for developers: how to get the project running and where things live. For what Jimmy is and does, start with [docs/overview.md](docs/overview.md).
 
-> **Status:** all issues are built except the Reading settings. The build is tracked in [GitHub issues](https://github.com/cristimihailfilipgreenbay/jimmy/issues). For what Jimmy does, see [docs/overview.md](docs/overview.md); to try it, follow the [demo](#demo) below.
+> **Status:** every feature in [docs/Features.md](docs/Features.md) is built except the Reading settings. What is built, by issue, is in [docs/build-status.md](docs/build-status.md). For what Jimmy does, see [docs/overview.md](docs/overview.md); to try it, follow the [demo](#demo) below.
 
 ## Stack
 
@@ -18,13 +18,13 @@ Python, FastAPI, SQLAlchemy and Alembic, LangChain and LangGraph, LangSmith, Ope
 ## Getting started
 
 ```bash
-git clone git@github.com:cristimihailfilipgreenbay/jimmy.git
+git clone <repository-url>
 cd jimmy
-cp .env.example .env     # then fill in the keys
+cp .env.example .env     # then add the three API keys here or export them in your shell
 docker compose up -d
 ```
 
-The API keys (`OPENROUTER_API_KEY`, `TAVILY_API_KEY`, `LANGSMITH_API_KEY`) are read from your shell environment, not from `.env`: export them before `docker compose up`. Then open the app at <http://localhost:5173> (`FRONTEND_PORT`); the API is at <http://localhost:8000> (`BACKEND_PORT`).
+The API keys (`OPENROUTER_API_KEY`, `TAVILY_API_KEY`, `LANGSMITH_API_KEY`) are taken from your shell environment if they are exported there, and otherwise from `.env`. Export them or put them in `.env`, but never commit `.env`. Then open the app at <http://localhost:5173> (`FRONTEND_PORT`); the API is at <http://localhost:8000> (`BACKEND_PORT`).
 
 `docker compose up -d` starts three services in the background: `db` (Postgres with pgvector), `backend` (FastAPI) and `frontend` (React dev server). The backend applies database migrations when it starts.
 
@@ -152,7 +152,7 @@ docker compose exec backend ruff check
 
 ## Working on it
 
-- **Pick the next issue** from the [issue list](https://github.com/cristimihailfilipgreenbay/jimmy/issues). Each issue is a vertical slice and names the issues it needs first.
+- **Work from one issue at a time.** Each issue is a vertical slice that names the issues it needs first; the issue workflow and the rules that must not be broken are in [AGENTS.md](AGENTS.md).
 - **Use the glossary.** Names in code, docs and the UI follow [docs/GLOSSARY.md](docs/GLOSSARY.md) (for example Study Space and Student, not "course" or "user").
 - **Respect the ADRs** in [docs/adr/](docs/adr/). In particular, all chunk queries go through the one retrieval function that requires a Study Space id.
 - **Migrations:** Alembic, reviewed by hand, never edit one that has been applied. See [docs/database.md](docs/database.md).
@@ -164,6 +164,9 @@ docker compose exec backend ruff check
 | Document | What it covers |
 |---|---|
 | [docs/overview.md](docs/overview.md) | What Jimmy is, who it is for, how it works |
+| [AGENTS.md](AGENTS.md) | Rules for contributors and coding agents: invariants, layout, issue workflow |
+| [docs/agentic-coding.md](docs/agentic-coding.md) | How the project is built with coding agents, and how the output is checked |
+| [docs/build-status.md](docs/build-status.md) | What is built, by issue |
 | [docs/Features.md](docs/Features.md) | Feature list, mapped to issues |
 | [docs/design.md](docs/design.md) | Product design: behaviour, screens, evaluation, risks |
 | [docs/architecture.md](docs/architecture.md) | How it is built: stack, agent graphs, runtime, test seams |

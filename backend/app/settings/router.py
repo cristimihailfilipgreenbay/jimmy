@@ -4,6 +4,9 @@ from datetime import datetime, timedelta
 from fastapi import APIRouter, Query
 from sqlalchemy import func, select
 
+from app.chat.compaction import context_for
+from app.chat.models import Message, Thread
+from app.chat.schemas import ContextOut
 from app.config import get_settings
 from app.db import SessionDep
 from app.documents.models import Document
@@ -57,7 +60,6 @@ def _out(session, student_id: uuid.UUID, row: Settings | None) -> SettingsOut:
             )
             for name, (label, description) in TOOLS.items()
         ],
-        show_usage=tutor.show_usage,
         embedding_model=env.embedding_model,
         embedding_dimensions=env.embedding_dimensions,
         embedding_locked=locked,
@@ -101,8 +103,6 @@ def update_settings(body: SettingsIn, student: StudentDep, session: SessionDep):
     if body.tools is not None:
         # A new dict, so the JSON column notices the change.
         row.tools = {**(row.tools or {}), **body.tools}
-    if body.show_usage is not None:
-        row.show_usage = body.show_usage
     if body.daily_limit_usd is not None:
         row.daily_limit_usd = body.daily_limit_usd
     session.commit()
@@ -163,6 +163,7 @@ def usage(
         today_usd=spent_since(session, start, student.id),
         daily_limit_usd=student_limit(session, student.id),
         resets_at=start + timedelta(days=1),
+        context=_context(session, student.id),
         items=[
             UsageItem(
                 id=str(c.id),
@@ -179,3 +180,26 @@ def usage(
             for c in rows
         ],
     )
+
+
+def _context(session, student_id: uuid.UUID) -> ContextOut | None:
+    """The context meter: the Student's latest chat against their Tutor model's window."""
+    thread = session.scalar(
+        select(Thread)
+        .join(Message, Message.thread_id == Thread.id)
+        .join(Space, Space.id == Thread.space_id)
+        .where(Space.student_id == student_id, Thread.kind == "chat")
+        .order_by(Message.created_at.desc())
+        .limit(1)
+    )
+    if thread is None:
+        return None
+    rows = list(
+        session.scalars(
+            select(Message)
+            .where(Message.thread_id == thread.id)
+            .order_by(Message.created_at, Message.role.desc())
+        )
+    )
+    model = resolve(session.get(Settings, student_id)).tutor_model
+    return context_for(thread, rows, model)

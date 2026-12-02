@@ -51,8 +51,23 @@ export const messageSchema = z.object({
   // The Student's 👍/👎 on this answer, and why.
   rating: z.enum(['up', 'down']).nullish(),
   rating_comment: z.string().nullish(),
+  // True on the last message the Conversation summary covers.
+  summarised_through: z.boolean().optional(),
 })
 export type Message = z.infer<typeof messageSchema>
+// How full the model's context window is for a chat (ContextOut).
+export const contextSchema = z.object({
+  model: z.string(),
+  window_tokens: z.number(),
+  used_tokens: z.number(),
+  // Past this the Student is offered a Conversation summary of the older messages.
+  threshold_tokens: z.number(),
+  summarised: z.boolean(),
+  // There are older messages a summary could replace.
+  compactable: z.boolean(),
+})
+export type ChatContext = z.infer<typeof contextSchema>
+
 export const messagesPageSchema = cursorPage(messageSchema)
 /** How many messages load at a time. */
 export const MESSAGES_PAGE = 30

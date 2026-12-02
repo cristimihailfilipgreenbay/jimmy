@@ -61,7 +61,7 @@ flowchart TD
 
 Tools, all toggleable: `search_notes`, `search_library`, `search_learned_material`, `search_wikipedia`, `search_web`, `compare_sources`, `save_flashcards`. Promotion is not a tool: it runs in the background after the answer is sent, on the web Findings that were cited. Quiz results are recorded by the Study Session graph, not by the Tutor.
 
-Middleware: input guard; text in Notes and Findings treated as data, never instructions; iteration cap of 8 and doom-loop stop at 3 identical calls; Citation check on every answer; tool policy and logging. Summarising long chats is planned (issue 74).
+Middleware: input guard; text in Notes and Findings treated as data, never instructions; iteration cap of 8 and doom-loop stop at 3 identical calls; Citation check on every answer; tool policy and logging. Long chats are compacted: past 60% of the model's context window the older messages are replaced by a Conversation summary (`app/chat/compaction.py`).
 
 ### 4.2 Study Session (`StateGraph`, Quiz and Test)
 

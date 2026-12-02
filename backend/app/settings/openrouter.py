@@ -5,6 +5,8 @@ import time
 
 import httpx
 
+from app.config import get_settings
+
 log = logging.getLogger(__name__)
 
 MODELS_URL = "https://openrouter.ai/api/v1/models"
@@ -47,6 +49,7 @@ def fetch_models() -> list[dict]:
             {
                 "id": item["id"],
                 "name": item.get("name") or item["id"],
+                "context_length": item.get("context_length"),
                 "prompt": _price(pricing.get("prompt")),
                 "completion": _price(pricing.get("completion")),
                 # A model that does not list `temperature` ignores it.
@@ -82,3 +85,14 @@ def supports_temperature(model: str) -> bool | None:
     except ModelListUnavailable:
         log.warning("Could not fetch OpenRouter models", exc_info=True)
     return None
+
+
+def context_window(model: str) -> int:
+    """The model's context window in tokens; the configured default when it is unknown."""
+    try:
+        for m in fetch_models():
+            if m["id"] == model and m.get("context_length"):
+                return int(m["context_length"])
+    except ModelListUnavailable:
+        log.warning("Could not fetch OpenRouter models", exc_info=True)
+    return get_settings().default_context_window

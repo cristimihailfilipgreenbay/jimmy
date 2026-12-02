@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, Loader2, Trash2, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useParams, useSearchParams } from 'react-router'
@@ -10,6 +10,7 @@ import { useDocuments } from '@/features/notes/queries/useDocuments'
 import { useWeakTopics } from '@/features/study/queries/useWeakTopics'
 import { useTopics } from '@/features/topics/queries/useTopics'
 import { useSpace } from '@/features/spaces/queries/useSpace'
+import { errorMessage } from '@/lib/http'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { AnswerMessage, UserMessage } from './components/AnswerMessage'
@@ -19,13 +20,14 @@ import { ChatHeader } from './components/ChatHeader'
 import { ChatList } from './components/ChatList'
 import { ChatSheet } from './components/ChatSheet'
 import { ChatSidePanel, type Side } from './components/ChatSidePanel'
-import { useDeveloperSettings } from '@/features/developer/queries/useDeveloper'
+import { CompactNotice } from './components/CompactNotice'
 import { Composer } from './components/Composer'
 import { StyleProposal } from './components/StyleProposal'
 import { RenameChatDialog } from './components/RenameChatDialog'
 import { SourceGuide } from './components/SourceGuide'
 import { useSpaceEvents } from '@/features/learned/queries/useSpaceEvents'
 import { chatStatus, stepLabel, stepMeta, useChat } from './hooks/useChat'
+import { useCompactThread, useThreadContext } from './queries/useCompact'
 import { chatWhen } from './lib/chatDates'
 import { trimTitle } from './lib/chatTitle'
 import { useDeleteChat, useThreads } from './queries/useThreads'
@@ -64,12 +66,16 @@ export function ChatPage() {
     )
   const chat = useChat(student.id, spaceId, threadId, (id) => openChat(id))
   const rate = useRateAnswer(student.id, threadId ?? '')
-  const showUsage = useDeveloperSettings(student.id).data?.show_usage ?? false
   const remove = useDeleteChat(student.id, spaceId)
   const [side, setSide] = useState<Side>('chats')
   const [sheet, setSheet] = useState(false)
   const [menu, setMenu] = useState<Menu | null>(null)
   const [renaming, setRenaming] = useState<ThreadItem | null>(null)
+  const context = useThreadContext(threadId).data
+  const compact = useCompactThread(threadId)
+  // The chat whose "summarise?" notice the Student sent away; it comes back in another chat.
+  const [notNow, setNotNow] = useState<string | null>(null)
+  const [compactError, setCompactError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<ThreadItem | null>(null)
   useSpaceEvents(student.id, spaceId)
   const end = useRef<HTMLDivElement>(null)
@@ -131,6 +137,23 @@ export function ChatPage() {
       ? `Started ${chatWhen(started).replace(/^./, (c) => c.toLowerCase())} · ${messageCount} message${messageCount === 1 ? '' : 's'}`
       : `${space.name} · not started yet`
   const busy = !!chat.pending
+  // Past the threshold, Jimmy asks before summarising; it never does it on its own.
+  const offerCompact = !!context && context.compactable && context.used_tokens > context.threshold_tokens && notNow !== threadId && !busy
+  const runCompact = () => {
+    setCompactError(null)
+    compact.mutate(undefined, {
+      onSuccess: () => toast('Earlier messages summarised', Check),
+      onError: (err) => setCompactError(errorMessage(err, 'Jimmy couldn’t summarise this chat. Try again.')),
+    })
+  }
+  // The "/compact" command is not sent as a question.
+  const send = (question: string) => {
+    if (question.trim().toLowerCase() === '/compact') {
+      if (!threadId || !context?.compactable) return toast('There is nothing to summarise yet')
+      return runCompact()
+    }
+    return chat.ask(question)
+  }
   const openFromList = (id: string) => {
     setSheet(false)
     openChat(id)
@@ -169,10 +192,8 @@ export function ChatPage() {
           subtitle={subtitle}
           chatCount={threads.data?.total ?? 0}
           canOpenMenu={!!current && messageCount > 0}
-          newDisabled={draft || busy}
           onChats={() => setSheet(true)}
           onMenu={(x, y, el) => current && showMenu(current, x, y, el)}
-          onNew={newChat}
         />
         <div className="flex-1 space-y-6 pt-6 pb-4" aria-live="polite" aria-busy={!!chat.pending}>
           {empty && settled && (
@@ -200,23 +221,30 @@ export function ChatPage() {
               </Button>
             </div>
           )}
-          {chat.messages.map((m) =>
-            m.role === 'user' ? (
-              <UserMessage key={m.id} text={m.content} />
-            ) : (
-              <AnswerMessage
-                key={m.id}
-                content={m.content}
-                citations={m.citations}
-                tools={chat.pills[m.id]}
-                spaceId={space.id}
-                conflicts={chat.conflicts[m.id]}
-                rated={{ rating: m.rating ?? null, comment: m.rating_comment ?? null }}
-                onRate={(rating, comment) => rate.mutateAsync({ messageId: m.id, rating, comment })}
-                usage={showUsage && m.tokens_in !== null ? { tokensIn: m.tokens_in, tokensOut: m.tokens_out ?? 0, costUsd: m.cost_usd } : undefined}
-              />
-            ),
-          )}
+          {chat.messages.map((m) => (
+            <Fragment key={m.id}>
+              {m.role === 'user' ? (
+                <UserMessage text={m.content} />
+              ) : (
+                <AnswerMessage
+                  content={m.content}
+                  citations={m.citations}
+                  tools={chat.pills[m.id]}
+                  spaceId={space.id}
+                  conflicts={chat.conflicts[m.id]}
+                  rated={{ rating: m.rating ?? null, comment: m.rating_comment ?? null }}
+                  onRate={(rating, comment) => rate.mutateAsync({ messageId: m.id, rating, comment })}
+                />
+              )}
+              {m.summarised_through && (
+                <div className="flex items-center gap-3 text-xs text-muted-foreground" role="separator">
+                  <span className="h-px flex-1 bg-border" />
+                  Earlier messages summarised
+                  <span className="h-px flex-1 bg-border" />
+                </div>
+              )}
+            </Fragment>
+          ))}
           {chat.pending && (
             <>
               <UserMessage text={chat.pending.question} />
@@ -251,7 +279,8 @@ export function ChatPage() {
               ))}
             </div>
           )}
-          <Composer empty={empty} spaceName={space.name} busy={!!chat.pending} onSend={chat.ask} onStop={chat.stop} />
+          {offerCompact && <CompactNotice working={compact.isPending} error={compactError} onCompact={runCompact} onDismiss={() => setNotNow(threadId ?? null)} />}
+          <Composer empty={empty} spaceName={space.name} busy={!!chat.pending} onSend={send} onStop={chat.stop} />
         </div>
         {/* After the composer, which sticks over the bottom of the page: scrolling here keeps the last message above it. */}
         <div ref={end} />
@@ -273,6 +302,14 @@ export function ChatPage() {
             setDeleting(whole(menu.chat.id))
             setMenu(null)
           }}
+          onCompact={
+            menu.chat.id === threadId && context?.compactable
+              ? () => {
+                  setMenu(null)
+                  runCompact()
+                }
+              : undefined
+          }
         />
       )}
       <RenameChatDialog studentId={student.id} spaceId={spaceId} chat={renaming} onClose={() => setRenaming(null)} />

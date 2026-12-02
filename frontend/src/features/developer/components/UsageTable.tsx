@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
-import { Switch } from '@/components/ui/switch'
 import { cardClass } from '@/lib/styles'
 import { cn } from '@/lib/utils'
 import { useUsage } from '../queries/useDeveloper'
 import { formatCost } from '../lib/cost'
-import type { DeveloperSettings } from '../schemas/developer'
+import type { DeveloperSettings, Usage } from '../schemas/developer'
 
 const PURPOSES: Record<string, string> = {
   tutor: 'Tutor',
@@ -27,12 +26,10 @@ const time = (iso: string) => new Date(iso).toLocaleString([], { month: 'short',
 export function UsageTable({
   studentId,
   settings,
-  onShowUsage,
   onDailyLimit,
 }: {
   studentId: string
   settings: DeveloperSettings | undefined
-  onShowUsage: (show: boolean) => void
   onDailyLimit: (usd: number) => void
 }) {
   const { data: usage } = useUsage(studentId)
@@ -59,10 +56,6 @@ export function UsageTable({
             Last {items.length} of {usage?.calls ?? 0} calls · total {formatCost(usage?.total_usd ?? 0)}
           </p>
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          Show under each answer
-          <Switch checked={settings?.show_usage ?? true} disabled={!settings} onCheckedChange={onShowUsage} aria-label="Show usage under each answer" />
-        </label>
       </div>
       <div className="flex flex-wrap items-end gap-x-6 gap-y-2 border-t border-border px-5 py-3">
         <div>
@@ -96,6 +89,7 @@ export function UsageTable({
           </p>
         )}
       </div>
+      {usage?.context && <ContextMeter context={usage.context} />}
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">Model calls</caption>
@@ -139,5 +133,33 @@ export function UsageTable({
       </div>
       <p className="px-5 py-3 text-xs text-muted-foreground">Costs are OpenRouter’s own figures. A call marked ≈ is tokens times the model’s list price. Failed calls are listed too.</p>
     </section>
+  )
+}
+
+// The latest chat against the model's context window. Past the mark, the older messages are summarised.
+function ContextMeter({ context }: { context: NonNullable<Usage['context']> }) {
+  const share = Math.min(100, (context.used_tokens / context.window_tokens) * 100)
+  const mark = (context.threshold_tokens / context.window_tokens) * 100
+  return (
+    <div className="border-t border-border px-5 py-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+        <span className="font-medium">Context window</span>
+        <span className="text-muted-foreground">
+          ≈ {context.used_tokens.toLocaleString()} of {context.window_tokens.toLocaleString()} tokens in the latest chat ({context.model})
+          {context.summarised && ' · earlier messages summarised'}
+        </span>
+      </div>
+      <div
+        className="relative mt-2 h-2 rounded-full bg-muted"
+        role="meter"
+        aria-label="Context window used by the latest chat"
+        aria-valuemin={0}
+        aria-valuemax={context.window_tokens}
+        aria-valuenow={context.used_tokens}
+      >
+        <div className={cn('h-2 rounded-full', share >= mark ? 'bg-destructive' : 'bg-space')} style={{ width: `${share}%` }} />
+        <span className="absolute -top-1 h-4 w-px bg-foreground/60" style={{ left: `${mark}%` }} title="Older messages are summarised past this mark" />
+      </div>
+    </div>
   )
 }

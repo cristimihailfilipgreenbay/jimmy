@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { contextSchema } from '@/features/chat/schemas/chat'
 
 // Mirrors the backend's SettingsOut, ModelOut and UsageOut (app/settings/schemas.py).
 export const toolSchema = z.object({ name: z.string(), label: z.string(), description: z.string(), enabled: z.boolean() })
@@ -8,7 +9,6 @@ export const settingsSchema = z.object({
   temperature: z.number(),
   max_tokens: z.number(),
   tools: z.array(toolSchema),
-  show_usage: z.boolean(),
   embedding_model: z.string(),
   embedding_dimensions: z.number(),
   embedding_locked: z.boolean(),
@@ -20,7 +20,7 @@ export const settingsSchema = z.object({
 export type DeveloperSettings = z.infer<typeof settingsSchema>
 
 /** What PUT /settings takes; only what is sent changes. */
-export type SettingsChange = Partial<Pick<DeveloperSettings, 'tutor_model' | 'temperature' | 'max_tokens' | 'show_usage' | 'daily_limit_usd'>> & {
+export type SettingsChange = Partial<Pick<DeveloperSettings, 'tutor_model' | 'temperature' | 'max_tokens' | 'daily_limit_usd'>> & {
   tools?: Record<string, boolean>
 }
 
@@ -59,6 +59,7 @@ export const usageSchema = z.object({
   today_usd: z.number(),
   daily_limit_usd: z.number(),
   resets_at: z.string(),
+  context: contextSchema.nullable(),
   items: z.array(usageItemSchema),
 })
 export type Usage = z.infer<typeof usageSchema>

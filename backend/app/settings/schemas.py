@@ -3,6 +3,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field
 
+from app.chat.schemas import ContextOut
+
 Temperature = Annotated[float, Field(ge=0, le=1)]
 MaxTokens = Annotated[int, Field(ge=128, le=8192)]
 ModelName = Annotated[str, Field(max_length=100)]
@@ -21,7 +23,6 @@ class SettingsOut(BaseModel):
     temperature: float
     max_tokens: int
     tools: list[ToolOut]
-    show_usage: bool
     # Fixed once Notes exist, because changing it means embedding everything again.
     embedding_model: str
     embedding_dimensions: int
@@ -41,7 +42,6 @@ class SettingsIn(BaseModel):
     max_tokens: MaxTokens | None = None
     # Tool name -> on or off.
     tools: dict[str, bool] | None = None
-    show_usage: bool | None = None
     # Lower than the environment's limit; `422 limit_too_high` otherwise.
     daily_limit_usd: Annotated[float, Field(gt=0)] | None = None
 
@@ -82,4 +82,6 @@ class UsageOut(BaseModel):
     today_usd: float
     daily_limit_usd: float
     resets_at: datetime
+    # Null before the Student has chatted.
+    context: ContextOut | None
     items: list[UsageItem]

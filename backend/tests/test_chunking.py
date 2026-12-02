@@ -35,3 +35,27 @@ def test_indexes_run_from_zero_and_overlap_is_not_a_chunk_of_its_own():
 
 def test_empty_pages_give_no_chunks():
     assert chunk_pages([Page(1, "   "), Page(2, "")]) == []
+
+
+def test_bold_marks_and_textbook_boxes_do_not_become_sections():
+    from app.documents.extract import _clean_headings
+
+    md = _clean_headings(
+        "## **7.4 Oxidative Phosphorylation**\n\nIntro.\n\n"
+        "### **LINK TO LEARNING**\n\nWatch this video.\n\n"
+        "### <u>Chemiosmosis</u>\n\nProtons flow."
+    )
+    assert "**" not in md
+    chunks = chunk_pages([Page(1, md)], max_chars=30, overlap_chars=0)
+    sections = [c.section for c in chunks]
+    # The box title keeps the section the Student is reading in.
+    assert sections[1] == "7.4 Oxidative Phosphorylation"
+    assert sections[-1] == "Chemiosmosis"
+
+
+def test_the_embedded_text_starts_with_the_section_title():
+    md = "## Chemiosmosis\n\nThe process makes ATP."
+    (chunk,) = chunk_pages([Page(None, md)])
+    assert chunk.embedding_text().startswith("Chemiosmosis\n\n")
+    (plain,) = chunk_pages([Page(None, "No heading here.")])
+    assert plain.embedding_text() == "No heading here."

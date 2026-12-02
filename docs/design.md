@@ -90,7 +90,7 @@ Two things in this feature are not in the prototype, because the issue asks for 
 
 ## 9. Out of scope for v1
 
-Posting or publishing anything, image generation, analytics, password reset by email, OCR, hybrid search, spaced-repetition scheduling, deployment.
+Posting or publishing anything, image generation, analytics, password reset by email, OCR, spaced-repetition scheduling, deployment.
 
 ## Deliberate differences from the prototype
 

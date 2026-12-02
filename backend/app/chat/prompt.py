@@ -7,8 +7,10 @@ How to answer:
 _NOTES = """For anything that could be in the Student's Notes, call `search_notes` first. \
 Search again with different words if the first search does not answer the question."""
 
-_LIBRARY = """If the Notes do not answer it, call `search_library`: it searches the open \
-textbook attached to this Study Space. Say which source an answer comes from."""
+_LIBRARY = """Notes passages answer the question only if they state the answer itself; a \
+passage that merely mentions the topic does not. If the Notes do not answer it, call \
+`search_library`: it searches the open textbook attached to this Study Space. Say which \
+source an answer comes from."""
 
 _LEARNED = """This Study Space has Learned Material: web pages saved from earlier \
 conversations, not reviewed by the Student. If the sources above do not answer it, call \

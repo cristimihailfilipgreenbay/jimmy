@@ -59,7 +59,7 @@ def ingest_library_document(
             raise ValueError("The chapter has no text to index.")
         _set_status(factory, document_id, "embedding")
         with call_scope(space_id):
-            vectors = embed([d.text for d in drafts])
+            vectors = embed([d.embedding_text() for d in drafts])
         model = get_settings().embedding_model
         with factory() as session:
             # A Student who detached the pack meanwhile deleted the document.

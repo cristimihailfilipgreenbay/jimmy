@@ -28,6 +28,7 @@ PURPOSES = (
     "flashcards",
     "summary",
     "embedding",
+    "rerank",
 )
 STATUSES = ("ok", "failed", "retried")
 

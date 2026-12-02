@@ -268,6 +268,13 @@ def send_message(
     verdict = check_input(
         body.content, space.name if space else "", profile and profile.course
     )
+    if verdict.unavailable:
+        # The guard could not check the message, so it is not let through (ADR 0005).
+        raise ApiError(
+            503,
+            "guardrail_unavailable",
+            "Jimmy couldn't check that message just now. Please try again.",
+        )
     if verdict.blocked:
         raise ApiError(
             429,

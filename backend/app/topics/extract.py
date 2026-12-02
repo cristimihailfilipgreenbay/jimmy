@@ -6,10 +6,10 @@ from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
 
 from app.config import get_settings
+from app.ledger.clients import chat_model
 from app.structured import ask
 from app.topics.review import MAX_NAME, clean_name
 
-OPENROUTER_BASE = "https://openrouter.ai/api/v1"
 MAX_TOPICS = 15
 # How much of the document the model reads. Long documents are sampled evenly.
 MAX_INPUT_CHARS = 24_000
@@ -63,16 +63,17 @@ def make_model() -> ChatOpenAI:
         raise ModelNotConfigured("BACKGROUND_MODEL is not set.")
     if not settings.openrouter_api_key:
         raise ModelNotConfigured("OPENROUTER_API_KEY is not set.")
-    return ChatOpenAI(
-        model=settings.background_model,
-        base_url=OPENROUTER_BASE,
-        api_key=settings.openrouter_api_key,
-        temperature=0,
-    )
+    return chat_model("topics", settings.background_model, temperature=0)
 
 
 def propose_topics(texts: list[str], model=None) -> list[str]:
     """The proposed Topic names for a document's chunk texts."""
     model = model or make_model()
-    answer = ask(model, TopicNames, SYSTEM, f"<notes>\n{sample_text(texts)}\n</notes>")
+    answer = ask(
+        model,
+        TopicNames,
+        SYSTEM,
+        f"<notes>\n{sample_text(texts)}\n</notes>",
+        purpose="topics",
+    )
     return normalise_names(answer.topics)

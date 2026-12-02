@@ -52,7 +52,7 @@ class Correct(BaseModel):
 def judge(model, policy: str, text: str, schema: type[BaseModel], field: str):
     """A yes/no from the judge model; None when it gave no usable reply."""
     try:
-        return getattr(ask(model, schema, policy, text), field)
+        return getattr(ask(model, schema, policy, text, purpose="grader"), field)
     except Exception:
         log.warning("The judge gave no usable reply", exc_info=True)
         return None

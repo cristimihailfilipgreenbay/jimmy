@@ -7,7 +7,7 @@ class _Structured:
     def __init__(self, model, schema: type[BaseModel]):
         self.model, self.schema = model, schema
 
-    def invoke(self, messages):
+    def invoke(self, messages, config=None):
         reply = self.model.invoke(messages)
         text = reply.text if hasattr(reply, "text") else str(reply.content)
         # What the real parser does: text that does not fit the schema raises.

@@ -19,6 +19,7 @@ from app.db import engine
 from app.documents.chunking import chunk_pages
 from app.documents.extract import Page, extract
 from app.documents.models import Document
+from app.ledger.scope import call_scope
 
 log = logging.getLogger(__name__)
 
@@ -57,7 +58,8 @@ def ingest_library_document(
         if not drafts:
             raise ValueError("The chapter has no text to index.")
         _set_status(factory, document_id, "embedding")
-        vectors = embed([d.text for d in drafts])
+        with call_scope(space_id):
+            vectors = embed([d.text for d in drafts])
         model = get_settings().embedding_model
         with factory() as session:
             # A Student who detached the pack meanwhile deleted the document.

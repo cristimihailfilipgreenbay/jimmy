@@ -30,6 +30,8 @@ from app.flashcards.service import (
     pending_pause,
     start_batch,
 )
+from app.ledger.scope import call_scope
+from app.ledger.service import DailyLimitReached
 from app.pagination import (
     CursorPage,
     CursorQuery,
@@ -211,7 +213,10 @@ def resume_flashcards(
         raise ApiError(409, "nothing_to_resume", "There is nothing to answer here.")
     decisions = _decisions(raw, list(pause.value["card_ids"]))
     try:
-        get_flashcard_graph().invoke(Command(resume=decisions), config(thread.id))
+        with call_scope(thread.space_id):
+            get_flashcard_graph().invoke(Command(resume=decisions), config(thread.id))
+    except DailyLimitReached:
+        raise
     except Exception as exc:
         raise ApiError(
             502, "upstream_unavailable", "Jimmy could not save that review. Try again."

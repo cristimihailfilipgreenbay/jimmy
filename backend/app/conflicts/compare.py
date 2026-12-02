@@ -10,6 +10,7 @@ import logging
 from app.config import get_settings
 from app.conflicts.schemas import ComparisonReply
 from app.guardrails.classify import openrouter_model
+from app.ledger.service import DailyLimitReached
 from app.structured import ask
 
 log = logging.getLogger(__name__)
@@ -36,12 +37,14 @@ def compare_passages(notes: str, other: str, model=None) -> str:
     key = hashlib.sha256(f"{notes}\x00{other}".encode()).hexdigest()
     if key in _seen:
         return _seen[key]
-    model = model or openrouter_model(get_settings().background_model)
+    model = model or openrouter_model(get_settings().background_model, "conflict")
     if model is None:
         return UNRELATED
     text = f"A (Notes):\n{notes[:MAX_CHARS]}\n\nB:\n{other[:MAX_CHARS]}"
     try:
-        verdict = ask(model, ComparisonReply, POLICY, text).verdict
+        verdict = ask(model, ComparisonReply, POLICY, text, purpose="conflict").verdict
+    except DailyLimitReached:
+        raise
     except Exception:
         log.warning("Source comparison unavailable", exc_info=True)
         return UNRELATED

@@ -28,6 +28,7 @@ from langgraph.types import interrupt
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.ledger.scope import in_scope
 from app.study import questions as q
 from app.study.models import (
     Dispute,
@@ -140,7 +141,7 @@ def build_study_graph(
                 )
 
             with ThreadPoolExecutor(max_workers=min(len(plan), MAX_PARALLEL)) as pool:
-                written = list(pool.map(write, plan))
+                written = list(pool.map(in_scope(write), plan))
             rows = []
             for position, ((topic_id, _name, source, _t, _r), question) in enumerate(
                 zip(plan, written, strict=True), start=1

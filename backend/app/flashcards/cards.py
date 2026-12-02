@@ -74,7 +74,14 @@ def generate_card(model, *, passage: str, topic: str, styles: list[str]) -> Card
     for _ in range(2):
         try:
             # One attempt: this loop tries twice, and a bad card counts as one.
-            reply = ask(model, CardReply, system, passage[:4000], attempts=1)
+            reply = ask(
+                model,
+                CardReply,
+                system,
+                passage[:4000],
+                attempts=1,
+                purpose="flashcards",
+            )
             return parse_card(reply.model_dump())
         except (BadCard, ReplyUnusable) as exc:
             last = exc
@@ -100,7 +107,7 @@ def learn_style(model, edits: list[dict]) -> str:
         for e in edits
     ]
     try:
-        reply = ask(model, StyleReply, _LEARN, "\n\n".join(lines))
+        reply = ask(model, StyleReply, _LEARN, "\n\n".join(lines), purpose="flashcards")
         return parse_style(reply.model_dump())
     except Exception:
         log.warning("Could not learn a style from the edits", exc_info=True)

@@ -102,7 +102,7 @@ def test_proposals_come_from_a_fake_model():
         def with_structured_output(self, schema, **_):
             return self
 
-        def invoke(self, messages):
+        def invoke(self, messages, config=None):
             from app.topics.extract import TopicNames
 
             assert "<notes>" in messages[1].content

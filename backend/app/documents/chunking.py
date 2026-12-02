@@ -9,6 +9,21 @@ MAX_CHARS = 1800
 OVERLAP_CHARS = 200
 
 _HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*$")
+_TAGS = re.compile(r"<[^>]+>")
+# Boxes in a textbook, not a place in it: they never become a Citation's section.
+BOX_TITLES = frozenset(
+    {
+        "career connection",
+        "chapter outline",
+        "learning objectives",
+        "link to learning",
+        "visual connection",
+        "evolution connection",
+        "everyday connection",
+        "art connection",
+        "scientific method connection",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -43,7 +58,9 @@ def _pieces(pages: list[Page], max_chars: int) -> list[_Piece]:
                 continue
             heading = _HEADING.match(block.splitlines()[0])
             if heading:
-                section = heading.group(1)
+                title = _TAGS.sub("", heading.group(1)).strip()
+                if title.lower() not in BOX_TITLES:
+                    section = title
             for start in range(0, len(block), max_chars):
                 pieces.append(
                     _Piece(block[start : start + max_chars], page.number, section)

@@ -52,3 +52,25 @@ def test_blank_text_file_is_rejected():
     with pytest.raises(Rejected) as err:
         extract("empty.txt", b"  \n ")
     assert err.value.code == "empty_document"
+
+
+def _chapter_pdf() -> bytes:
+    """A text PDF whose chapter title is set in a larger type, like a textbook's."""
+    import pymupdf
+
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 90), "Cellular Respiration", fontsize=24)
+    body = (
+        "Chemiosmosis is the movement of protons across a membrane through ATP synthase. "
+        "The flow of protons drives the making of ATP in the mitochondrion of a cell."
+    )
+    page.insert_textbox(pymupdf.Rect(72, 110, 500, 300), body, fontsize=11)
+    return doc.tobytes()
+
+
+def test_pdf_text_is_read_with_its_page_number():
+    result = extract("chapter.pdf", _chapter_pdf())
+    assert result.page_count == 1
+    assert result.pages[0].number == 1
+    assert "Chemiosmosis" in result.pages[0].text

@@ -10,6 +10,7 @@ from langchain_core.tools import StructuredTool
 from sqlalchemy.orm import Session
 
 from app.chat.citations import Citation, page_or_section
+from app.chat.rerank import rerank
 from app.chat.web import LookupFailed, Page, search_tavily, search_wikipedia
 from app.chunks.retrieval import search_chunks
 from app.db import engine
@@ -97,7 +98,9 @@ def _make_search(
                 limit=TOP_K,
                 source_types=(source_type,),
             )
-        hits = relevant(hits)
+        # A re-ranker, when set, decides what is relevant; else the distance rule does.
+        reranked = rerank(query, hits)
+        hits = relevant(hits) if reranked is None else reranked
         if not hits:
             return none, []
         # Notes are the Student's own uploads, so they are scanned; the Library is trusted.

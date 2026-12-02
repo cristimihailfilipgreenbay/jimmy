@@ -1,7 +1,6 @@
 """`GET /spaces/{space_id}/events`: background work reported to the open page."""
 
 import asyncio
-import json
 from datetime import UTC, datetime
 from typing import Annotated
 
@@ -12,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.db import engine
 from app.jobs.models import Job
+from app.jobs.schemas import JobEvent
 from app.spaces.dependencies import get_owned_space
 from app.spaces.models import Space
 
@@ -39,14 +39,14 @@ def finished_since(space_id, since: datetime) -> list[Job]:
 
 
 def job_event(job: Job) -> str:
-    data = {
-        "job_id": str(job.id),
-        "kind": job.kind,
-        "status": job.status,
-        "message": job.message or "",
-        "outcome": (job.payload or {}).get("outcome"),
-    }
-    return f"event: job\ndata: {json.dumps(data)}\n\n"
+    event = JobEvent(
+        job_id=str(job.id),
+        kind=job.kind,
+        status=job.status,
+        message=job.message or "",
+        outcome=(job.payload or {}).get("outcome"),
+    )
+    return f"event: job\ndata: {event.model_dump_json()}\n\n"
 
 
 async def _stream(space_id):

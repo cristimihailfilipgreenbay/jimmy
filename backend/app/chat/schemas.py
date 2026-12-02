@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -45,7 +46,7 @@ class CitationOut(BaseModel):
 
 class MessageOut(BaseModel):
     id: uuid.UUID
-    role: str
+    role: Literal["user", "assistant"]
     content: str
     citations: list[CitationOut]
     tokens_in: int | None
@@ -55,7 +56,7 @@ class MessageOut(BaseModel):
     model: str | None = None
     created_at: datetime
     # The Student's 👍/👎 on this answer, and why, if given.
-    rating: str | None = None
+    rating: Literal["up", "down"] | None = None
     rating_comment: str | None = None
 
     model_config = {"from_attributes": True}

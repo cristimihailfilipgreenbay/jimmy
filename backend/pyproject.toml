@@ -28,6 +28,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "httpx>=0.28.1",
+    "pyright>=1.1.414",
     "pytest>=9.2.0",
     "ruff>=0.17.5",
 ]
@@ -39,3 +40,19 @@ eval = [
 pythonpath = ["."]
 testpaths = ["tests"]
 filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.pyright]
+include = ["app", "eval"]
+pythonVersion = "3.13"
+# LangGraph state is a TypedDict that fills in as the graph runs, so a key is read
+# only after the node that sets it; the checker cannot follow that.
+reportTypedDictNotRequiredAccess = false
+# These come almost entirely from the SQLAlchemy and LangGraph type stubs (`session.get`
+# and `scalar` return `X | None`, a `Row` is not a tuple to the checker), and were already
+# in the code when Pyright was added. Turn one back on when its errors are fixed.
+reportOptionalMemberAccess = false
+reportOptionalSubscript = false
+reportArgumentType = false
+reportIndexIssue = false
+reportCallIssue = false
+reportAttributeAccessIssue = false

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ApiError, request, requestStream, requestVoid } from '@/lib/http'
+import { ApiError, CONTRACT_MESSAGE, reportContractError, request, requestStream, requestVoid } from '@/lib/http'
 import { pageQuery } from '@/lib/pagination'
 import { MESSAGES_PAGE, THREADS_PAGE, feedbackSchema, messagesPageSchema, storedConflictSchema, threadItemSchema, threadsPageSchema, streamEventSchema, threadSchema, type ConflictDecision, type Rating, type StreamEvent } from '../schemas/chat'
 
@@ -28,8 +28,19 @@ async function readEvents(res: Response, onEvent: (e: StreamEvent) => void) {
       const type = /^event: (.+)$/m.exec(block)?.[1]
       const data = /^data: (.+)$/m.exec(block)?.[1]
       if (!type || !data) continue
-      const parsed = streamEventSchema.safeParse({ type, ...JSON.parse(data) })
+      let received: unknown
+      try {
+        received = { type, ...JSON.parse(data) }
+      } catch {
+        received = data
+      }
+      const parsed = streamEventSchema.safeParse(received)
       if (parsed.success) onEvent(parsed.data)
+      else {
+        // An event the app cannot read is shown as an error, never dropped.
+        reportContractError(`stream event "${type}"`, parsed.error, received)
+        onEvent({ type: 'error', code: 'contract', message: CONTRACT_MESSAGE })
+      }
     }
   }
 }

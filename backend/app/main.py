@@ -20,6 +20,7 @@ from app.jobs.router import router as jobs_router
 from app.learned.router import router as learned_router
 from app.library.router import router as library_router
 from app.onboarding.router import router as onboarding_router
+from app.openapi import build_openapi
 from app.profile.router import router as profile_router
 from app.settings.router import router as settings_router
 from app.spaces.router import router as spaces_router
@@ -42,6 +43,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Jimmy", lifespan=lifespan)
+app.openapi = lambda: build_openapi(app)  # type: ignore[method-assign]
 install_error_handlers(app)
 app.include_router(auth_router)
 app.include_router(onboarding_router)

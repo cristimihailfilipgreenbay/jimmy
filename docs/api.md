@@ -28,7 +28,7 @@ Long lists are paged in one of two ways, by what the list is for:
 { "error": { "code": "scanned_document", "message": "This PDF has no readable text...", "details": {} } }
 ```
 
-`message` is written for the Student. `code` is stable for the frontend. *Proposed codes:* `unauthenticated`, `invalid_credentials`, `email_exists`, `already_onboarded`, `space_not_found`, `file_too_large`, `too_many_pages`, `unsupported_type`, `scanned_document`, `guardrail_blocked`, `off_topic`, `step_limit_reached`, `tool_disabled`, `embedding_model_locked`, `nothing_to_resume`, `upstream_unavailable`.
+`message` is written for the Student. `code` is stable for the frontend. *Proposed codes:* `unauthenticated`, `invalid_credentials`, `email_exists`, `already_onboarded`, `space_not_found`, `file_too_large`, `too_many_pages`, `unsupported_type`, `scanned_document`, `guardrail_blocked`, `guardrail_unavailable`, `off_topic`, `step_limit_reached`, `tool_disabled`, `embedding_model_locked`, `nothing_to_resume`, `upstream_unavailable`.
 
 ## 2. Resources
 
@@ -209,7 +209,7 @@ Deleting Notes or a Study Space, approving Learned Material and approving a Prof
 - **Isolation:** no response contains data from a Study Space other than the one in the path. A resource id from another Space returns `404`.
 - **Citations:** every assistant message either carries Citations for its Notes, Library and Learned Material statements, or labels those statements as Tutor Knowledge. The backend rejects its own answer and retries if neither holds.
 - **Assessments:** questions, answer keys and drafted Flashcards come only from Notes, Subject Library and approved Learned Material.
-- **Guardrails:** a message the guardrail blocks returns `429 guardrail_blocked`; an off-topic message gets a normal friendly assistant reply, not an error.
+- **Guardrails:** a message the guardrail blocks returns `429 guardrail_blocked`; a message the guardrail could not check (the model was unreachable or its reply unusable, after a retry) returns `503 guardrail_unavailable` and is not sent to the Tutor; an off-topic message gets a normal friendly assistant reply, not an error.
 - **Limits:** uploads over 20 MB return `413`; over 200 pages return `422 too_many_pages`. A run stops after eight agent steps or three identical tool calls and ends with `error: step_limit_reached`.
 - **Tool toggles:** a disabled tool is not offered to the agent and the prompt does not mention it. The Tutor has no endpoint that runs a tool directly, so `409 tool_disabled` is not used.
 - **Temperature:** a model that does not list `temperature` as a supported parameter (GPT and Claude at the time of writing) is not sent one, and the Developer screen switches the slider off for it.

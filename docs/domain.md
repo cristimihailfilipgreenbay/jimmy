@@ -53,7 +53,7 @@ A Citation names the document or book, author, and page or section.
 ## 3a. Rules with numbers
 
 - **Weak Topic:** weak after 2 wrong answers in the last 5; no longer weak after 3 correct in a row.
-- **Dispute:** raised when grader confidence is below 0.7 or the score is within 0.15 of the pass line (0.6). Both are settings (`DISPUTE_CONFIDENCE_THRESHOLD` and `DISPUTE_MARGIN` until the settings screen exists). Only written answers can be disputed; a multiple-choice answer is always graded with full confidence.
+- **Dispute:** raised when grader confidence is below 0.7 or the score is within 0.15 of the pass line (0.6). Both are settings (`DISPUTE_CONFIDENCE_THRESHOLD` and `DISPUTE_MARGIN` until the settings screen exists). Only written answers can be disputed; a multiple-choice answer is always graded with full confidence. A grader reply that cannot be used (cut off, empty or the wrong shape, after one retry) is not a grade: it goes to the Student as a Dispute with no score saved, in a Test as well as in a Quiz.
 - **Upload:** PDF, Markdown or plain text; 20 MB and 200 pages; scanned documents are rejected.
 - **Agent loop:** at most 8 steps, and stop after 3 identical tool calls.
 

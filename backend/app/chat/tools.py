@@ -32,14 +32,16 @@ UNCHECKED = (
 
 
 def relevant(hits: list) -> list:
-    """The hits worth showing the Tutor: close in absolute terms and close to the best one."""
+    """The hits worth showing the Tutor: those holding the question's words, and those
+    close in absolute terms and close to the best one."""
     if not hits:
         return []
     best = min(h.distance for h in hits)
     return [
         h
         for h in hits
-        if h.distance <= MAX_DISTANCE and h.distance <= best + DISTANCE_SLACK
+        if h.keyword
+        or (h.distance <= MAX_DISTANCE and h.distance <= best + DISTANCE_SLACK)
     ]
 
 
@@ -90,6 +92,7 @@ def _make_search(
             hits = search_chunks(
                 session,
                 space_id=space_id,
+                query_text=query,
                 query_embedding=vector,
                 limit=TOP_K,
                 source_types=(source_type,),

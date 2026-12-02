@@ -40,6 +40,7 @@ def find_passage(
     hits = search_chunks(
         session,
         space_id=space_id,
+        query_text=topic,
         query_embedding=vector,
         limit=POOL,
         source_types=ASSESSMENT_SOURCES,

@@ -109,6 +109,8 @@ def is_duplicate(space_id: uuid.UUID, url: str, vector: list[float]) -> bool:
         nearest = search_chunks(
             session,
             space_id=space_id,
+            # Only the nearest vector decides a duplicate, so no words.
+            query_text="",
             query_embedding=vector,
             limit=1,
             source_types=("notes", "library", "learned"),

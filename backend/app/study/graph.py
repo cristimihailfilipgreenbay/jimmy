@@ -251,11 +251,16 @@ def build_study_graph(
                 "feedback": result.feedback,
                 "correct": result.correct,
                 "criteria": result.criteria,
+                "readable": result.readable,
             }
         }
 
     def route(state: StudyState) -> str:
         grade_ = state["grade"]
+        if not grade_.get("readable", True):
+            # The grader's reply could not be used, so there is no grade to record: the
+            # Student decides, in a Test too (ADR 0005).
+            return "await_dispute"
         if state.get("kind") == "test":
             return "record"
         unsure = needs_dispute(

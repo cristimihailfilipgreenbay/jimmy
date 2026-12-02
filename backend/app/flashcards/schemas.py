@@ -74,3 +74,16 @@ class ReviewOut(BaseModel):
     remaining: int
     # A card style the edits showed, waiting for the Student's Approval.
     style: StyleProposalOut | None
+
+
+class CardReply(BaseModel):
+    """One drafted flashcard, as the model replies with it (ADR 0005)."""
+
+    front: str
+    back: str
+
+
+class StyleReply(BaseModel):
+    """The style the Student's edits show, or an empty string when there is none."""
+
+    style: str

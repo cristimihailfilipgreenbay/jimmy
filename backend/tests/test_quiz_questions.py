@@ -13,12 +13,14 @@ from app.study.questions import (
     generate_question,
     grade_essay,
     grade_multiple_choice,
+    grade_short_answer,
     parse_essay_grade,
     parse_grade,
     parse_question,
     question_type_for,
     rubric_of,
 )
+from tests.fakes import JsonModel
 
 MC = {
     "question": "Where does the Calvin cycle run?",
@@ -73,12 +75,31 @@ def test_a_grade_is_clamped_and_a_missing_score_is_zero():
     assert parse_grade({"score": "x"}).score == 0.0
 
 
+def test_a_short_answer_grade_that_is_cut_off_is_not_readable():
+    grade = grade_short_answer(
+        Scripted('{"score": 1, "conf'),
+        question="Q?",
+        reference="R",
+        passage="p",
+        answer="a",
+    )
+    assert not grade.readable and grade.confidence == 0.0
+
+
+def test_a_complete_grade_is_readable():
+    model = Scripted('{"score": 0.8, "confidence": 0.9, "feedback": "Good."}')
+    grade = grade_short_answer(
+        model, question="Q?", reference="R", passage="p", answer="a"
+    )
+    assert grade.readable and grade.score == 0.8 and grade.feedback == "Good."
+
+
 def test_the_pass_line():
     assert Grade(0.6, 1, "").correct
     assert not Grade(0.59, 1, "").correct
 
 
-class Scripted:
+class Scripted(JsonModel):
     def __init__(self, *replies):
         self.replies = list(replies)
         self.calls = 0
@@ -183,6 +204,8 @@ def test_a_missing_criterion_counts_as_not_met():
 def test_a_reply_without_criteria_is_zero_with_no_confidence():
     grade = parse_essay_grade({"feedback": "?"}, RUBRIC)
     assert grade.score == 0.0 and grade.confidence == 0.0
+    # Not a grade: the caller must not record it.
+    assert not grade.readable
 
 
 def test_an_unsure_essay_grade_goes_to_a_dispute():
@@ -209,3 +232,4 @@ def test_grade_essay_survives_a_bad_reply():
         Scripted("not json"), question="Q?", rubric=RUBRIC, passage="p", answer="x"
     )
     assert grade.score == 0.0 and grade.confidence == 0.0
+    assert not grade.readable

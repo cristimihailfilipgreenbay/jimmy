@@ -93,3 +93,23 @@ _Avoid_: Lesson, run
 **Approval**:
 The student's explicit yes, edit, or no before anything is saved or a plan changes.
 _Avoid_: Confirmation, review
+
+### Account and cost
+
+**Verification code**:
+A short code sent to a Student's email address to prove they own it, used when signing up, resetting a password and changing an email address.
+_Avoid_: OTP, token, PIN
+
+**Model call**:
+One request to a language or embedding model, recorded with its purpose, tokens and cost.
+_Avoid_: API call, request, query
+
+**Daily limit**:
+The most a Student's Model calls may cost in one day. When it is reached, Jimmy refuses new Model calls until the next day.
+_Avoid_: Quota, budget, cap
+
+### Conversation
+
+**Conversation summary**:
+A short account of the earlier part of a long chat, kept in place of the older messages so the chat can go on. It gives the Tutor continuity and is never a Source.
+_Avoid_: Memory, recap, context

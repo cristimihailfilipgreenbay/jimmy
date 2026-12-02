@@ -120,8 +120,8 @@ Jimmy is a study tutor organised around **Study Spaces**, one per subject. The s
 
 **Structure and scope**
 - A Study Space is the unit of scope and isolation. Each owns its Notes, Topics, Weak Topics, Flashcards, Learned Material, Conflict decisions, Dispute records and history. One Profile is shared across a Student's Spaces.
-- A Student signs up and signs in with an email and a password, and every Student-owned row carries that identity. The session is a signed JWT in an httpOnly cookie. Password reset by email is out of scope because the app is local and sends no email.
-- The app is local only and runs as three services (database, backend, frontend) from one compose file and one environment file. The backend applies database migrations on start; demo data is loaded by a separate seed command. *(The migration and seed behaviour was assumed, not decided.)*
+- A Student signs up and signs in with an email and a password, and every Student-owned row carries that identity. The session is a signed JWT in an httpOnly cookie. Sign-up needs a Verification code sent by email; a Student can reset a forgotten password, change their password and change their email with the same mechanism (ADR 0008).
+- The app runs locally as three services (database, backend, frontend) from one compose file and one environment file. It will also be hosted publicly; the host and domain are not decided yet. The backend applies database migrations on start; demo data is loaded by a separate seed command. *(The migration and seed behaviour was assumed, not decided.)*
 
 **Agents**
 - Three LangGraph pieces: the Tutor chat (a free-form ReAct agent with middleware), the Study Session (an explicit graph for Quiz and Test with conditional edges), and Ingestion (an explicit graph with a Topic-review pause).
@@ -151,7 +151,8 @@ Jimmy is a study tutor organised around **Study Spaces**, one per subject. The s
 
 **Models and cost**
 - A stronger model for tutoring, essays and grading; a cheaper model for background work (Topic extraction, Promotion decisions, classification). Both are set by environment variables and overridable in the Developer screen. The embedding model is not overridable once chunks exist.
-- Tokens and estimated cost are calculated and shown per answer.
+- Every Model call is recorded with its purpose, tokens and real cost, and shown on the Developer screen. A per-Student Daily limit and a global daily cap are checked before each call (ADR 0006). Older turns of a long chat are replaced by a Conversation summary once the history passes a share of the model's context window.
+- Every model reply that is data uses structured outputs, and a reply that cannot be parsed goes to a Dispute or fails closed (ADR 0005).
 
 **Guardrails**
 - A prompted classifier on a cheap allowed model checks Student input and scope, and scans Notes and web text for injection (a flagged passage is withheld). The spike found the dedicated safety models unavailable; see ADR 0003.
@@ -178,7 +179,7 @@ Jimmy is a study tutor organised around **Study Spaces**, one per subject. The s
 
 ## Out of Scope
 
-Posting or publishing to any platform, image generation, analytics, password reset by email, OCR for scanned documents, hybrid (keyword plus vector) search, spaced-repetition scheduling, any deployment beyond local Docker, sharing a Study Space between Students, and a mobile app.
+Posting or publishing to any platform, image generation, analytics, OCR for scanned documents, spaced-repetition scheduling, sharing a Study Space between Students, and a mobile app.
 
 ## Further Notes
 

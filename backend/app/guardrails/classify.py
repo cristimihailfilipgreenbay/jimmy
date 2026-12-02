@@ -86,7 +86,6 @@ def openrouter_model(name: str, purpose: str) -> ChatOpenAI | None:
         name,
         temperature=0,
         timeout=15,
-        max_retries=1,
     )
 
 

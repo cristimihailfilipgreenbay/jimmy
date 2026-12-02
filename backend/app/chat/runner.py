@@ -326,7 +326,7 @@ def _stream(
             "error",
             {
                 "code": "upstream_unavailable",
-                "message": "Jimmy could not reach the model. Try again in a moment.",
+                "message": "Jimmy couldn't answer. Try again in a moment.",
             },
         )
         return

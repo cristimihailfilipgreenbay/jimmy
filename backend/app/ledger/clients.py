@@ -4,10 +4,12 @@ Every chat model comes from `chat_model`, which attaches the ledger's callback, 
 `embed_texts` (`app/documents/embeddings.py`) writes its own rows. A call site that uses
 these cannot forget to record the call or to check the Daily limit."""
 
+import contextvars
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from uuid import UUID
 
+import httpx
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_openai import ChatOpenAI
 
@@ -18,6 +20,27 @@ from app.settings.openrouter import prices_for
 
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
 
+# How many HTTP requests the chat call in progress has made: more than one means the client
+# retried it (a 429 or a 5xx). The OpenAI client retries inside one LangChain call, so the
+# callbacks cannot see it without this.
+_requests: contextvars.ContextVar[list[int] | None] = contextvars.ContextVar(
+    "ledger_requests", default=None
+)
+
+
+def _count_request(_request) -> None:
+    counter = _requests.get()
+    if counter is not None:
+        counter[0] += 1
+
+
+async def _count_request_async(_request) -> None:
+    _count_request(_request)
+
+
+_http = httpx.Client(event_hooks={"request": [_count_request]})
+_http_async = httpx.AsyncClient(event_hooks={"request": [_count_request_async]})
+
 
 @dataclass
 class _Started:
@@ -25,6 +48,7 @@ class _Started:
     purpose: str
     model: str
     status: str
+    requests: list[int] = field(default_factory=lambda: [0])
 
 
 class LedgerHandler(BaseCallbackHandler):
@@ -44,12 +68,14 @@ class LedgerHandler(BaseCallbackHandler):
         metadata = metadata or {}
         params = kw.get("invocation_params") or {}
         model = metadata.get("ls_model_name") or params.get("model") or ""
-        self._started[run_id] = _Started(
+        started = _Started(
             began=time.monotonic(),
             purpose=metadata.get("purpose") or self.purpose,
             model=model,
             status="retried" if metadata.get("attempt", 1) > 1 else "ok",
         )
+        _requests.set(started.requests)
+        self._started[run_id] = started
 
     def on_llm_end(self, response, *, run_id, **kw):
         started = self._started.pop(run_id, None)
@@ -82,7 +108,7 @@ class LedgerHandler(BaseCallbackHandler):
             cost_usd=cost,
             cost_estimated=estimated,
             latency_ms=round((time.monotonic() - started.began) * 1000),
-            status=started.status,
+            status="retried" if started.requests[0] > 1 else started.status,
         )
 
     def on_llm_error(self, error, *, run_id, **kw):
@@ -119,5 +145,11 @@ def chat_model(purpose: str, name: str, **options) -> ChatOpenAI:
         api_key=settings.openrouter_api_key,
         extra_body={"usage": {"include": True}},
         callbacks=[LedgerHandler(purpose)],
-        **options,
+        http_client=_http,
+        http_async_client=_http_async,
+        **{
+            "timeout": settings.model_timeout_seconds,
+            "max_retries": settings.model_max_retries,
+            **options,
+        },
     )

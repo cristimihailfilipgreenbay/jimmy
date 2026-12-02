@@ -44,6 +44,11 @@ class Settings(BaseSettings):
     embedding_model: str = "openai/text-embedding-3-small"
     embedding_dimensions: int = 1536
 
+    # Every model call (chat and embeddings) gives up after this many seconds and is tried
+    # again, with backoff, up to this many times when OpenRouter answers 429 or 5xx.
+    model_timeout_seconds: float = 60
+    model_max_retries: int = 2
+
     # Daily limits in US dollars, counted from the model-call ledger from midnight UTC
     # (ADR 0006). The first is each Student's (they may lower theirs, not raise it), the
     # second is the whole app's. 0 means no limit.

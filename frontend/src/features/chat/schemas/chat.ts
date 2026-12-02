@@ -51,6 +51,8 @@ export const messageSchema = z.object({
   // The Student's 👍/👎 on this answer, and why.
   rating: z.enum(['up', 'down']).nullish(),
   rating_comment: z.string().nullish(),
+  // True on the last message the Conversation summary covers.
+  summarised_through: z.boolean().optional(),
 })
 export type Message = z.infer<typeof messageSchema>
 export const messagesPageSchema = cursorPage(messageSchema)

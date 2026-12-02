@@ -1118,6 +1118,22 @@ export interface components {
             /** Topic */
             topic: string;
         };
+        /**
+         * ContextOut
+         * @description How full the model's context window is for the Student's latest chat.
+         */
+        ContextOut: {
+            /** Model */
+            model: string;
+            /** Summarised */
+            summarised: boolean;
+            /** Threshold Tokens */
+            threshold_tokens: number;
+            /** Used Tokens */
+            used_tokens: number;
+            /** Window Tokens */
+            window_tokens: number;
+        };
         /** CostEvent */
         CostEvent: {
             /** Tokens In */
@@ -1627,6 +1643,11 @@ export interface components {
              * @enum {string}
              */
             role: "user" | "assistant";
+            /**
+             * Summarised Through
+             * @default false
+             */
+            summarised_through?: boolean;
             /** Tokens In */
             tokens_in: number | null;
             /** Tokens Out */
@@ -2421,6 +2442,7 @@ export interface components {
         UsageOut: {
             /** Calls */
             calls: number;
+            context: components["schemas"]["ContextOut"] | null;
             /** Daily Limit Usd */
             daily_limit_usd: number;
             /** Items */

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, Loader2, Trash2, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useParams, useSearchParams } from 'react-router'
@@ -200,23 +200,31 @@ export function ChatPage() {
               </Button>
             </div>
           )}
-          {chat.messages.map((m) =>
-            m.role === 'user' ? (
-              <UserMessage key={m.id} text={m.content} />
-            ) : (
-              <AnswerMessage
-                key={m.id}
-                content={m.content}
-                citations={m.citations}
-                tools={chat.pills[m.id]}
-                spaceId={space.id}
-                conflicts={chat.conflicts[m.id]}
-                rated={{ rating: m.rating ?? null, comment: m.rating_comment ?? null }}
-                onRate={(rating, comment) => rate.mutateAsync({ messageId: m.id, rating, comment })}
-                usage={showUsage && m.tokens_in !== null ? { tokensIn: m.tokens_in, tokensOut: m.tokens_out ?? 0, costUsd: m.cost_usd } : undefined}
-              />
-            ),
-          )}
+          {chat.messages.map((m) => (
+            <Fragment key={m.id}>
+              {m.role === 'user' ? (
+                <UserMessage text={m.content} />
+              ) : (
+                <AnswerMessage
+                  content={m.content}
+                  citations={m.citations}
+                  tools={chat.pills[m.id]}
+                  spaceId={space.id}
+                  conflicts={chat.conflicts[m.id]}
+                  rated={{ rating: m.rating ?? null, comment: m.rating_comment ?? null }}
+                  onRate={(rating, comment) => rate.mutateAsync({ messageId: m.id, rating, comment })}
+                  usage={showUsage && m.tokens_in !== null ? { tokensIn: m.tokens_in, tokensOut: m.tokens_out ?? 0, costUsd: m.cost_usd } : undefined}
+                />
+              )}
+              {m.summarised_through && (
+                <div className="flex items-center gap-3 text-xs text-muted-foreground" role="separator">
+                  <span className="h-px flex-1 bg-border" />
+                  Earlier messages summarised
+                  <span className="h-px flex-1 bg-border" />
+                </div>
+              )}
+            </Fragment>
+          ))}
           {chat.pending && (
             <>
               <UserMessage text={chat.pending.question} />

@@ -53,12 +53,22 @@ export const usageItemSchema = z.object({
   latency_ms: z.number(),
   status: z.string(),
 })
+// How full the model's context window is for the latest chat; null before any chat.
+export const contextSchema = z.object({
+  model: z.string(),
+  window_tokens: z.number(),
+  used_tokens: z.number(),
+  // Above this the older messages are replaced by a Conversation summary.
+  threshold_tokens: z.number(),
+  summarised: z.boolean(),
+})
 export const usageSchema = z.object({
   total_usd: z.number(),
   calls: z.number(),
   today_usd: z.number(),
   daily_limit_usd: z.number(),
   resets_at: z.string(),
+  context: contextSchema.nullable(),
   items: z.array(usageItemSchema),
 })
 export type Usage = z.infer<typeof usageSchema>

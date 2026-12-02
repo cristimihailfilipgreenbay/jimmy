@@ -17,9 +17,9 @@ Python, FastAPI, SQLAlchemy and Alembic, LangChain and LangGraph, LangSmith, Ope
 
 ## Getting started
 
+Run these from the project folder.
+
 ```bash
-git clone <repository-url>
-cd jimmy
 cp .env.example .env     # then add the three API keys here or export them in your shell
 docker compose up -d
 ```

@@ -19,3 +19,4 @@ What is built, by issue. Everything else is planned in the open issues; each iss
 - **Evaluation report (#17):** `eval/`, `docker compose exec backend python -m eval.run` writes `eval/report.md`.
 - **Model call ledger and daily limits (#72, ADR 0006):** `app/ledger/`, the `model_calls` table, one `chat_model` factory and the embeddings call that write a row for every Model call (purpose, model, tokens, OpenRouter's own cost, latency, status, failures included), the per-Student and global Daily limits checked before each call, and the Developer screen and `GET /usage` reading the ledger.
 - **Timeouts and retries (#73):** `MODEL_TIMEOUT_SECONDS` and `MODEL_MAX_RETRIES` apply to every chat model and embedding request; a retried call is recorded as `retried`.
+- **Conversation compaction (#74):** `app/chat/compaction.py`, `threads.summary`, the "Earlier messages summarised" marker and the context meter on the Developer screen.

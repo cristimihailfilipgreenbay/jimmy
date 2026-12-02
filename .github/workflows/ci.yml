@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Ruff, Pyright, pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --frozen --group dev
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pyright
+      # The tests use a fake model and SQLite: no database, no API keys.
+      - run: uv run pytest -q
+
+  frontend:
+    name: Frontend (oxlint, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      # `tsc -b` also compiles src/contract.ts: each Zod schema must match the generated
+      # backend types in src/lib/api-types.ts.
+      - run: npm run build
+
+  contract:
+    name: Contract (generated types are current)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Dump the backend's OpenAPI schema
+        working-directory: backend
+        run: |
+          uv sync --frozen --group dev
+          uv run python -m app.openapi > ../frontend/openapi.json
+      - name: Regenerate the frontend's API types
+        working-directory: frontend
+        run: npm run contract:types
+      - name: Fail if the committed types are out of date
+        run: |
+          git diff --exit-code -- frontend/src/lib/api-types.ts || {
+            echo "::error::The backend's API changed. Run 'npm run contract:types' (see AGENTS.md) and commit frontend/src/lib/api-types.ts."
+            exit 1
+          }

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Book, TriangleAlert } from 'lucide-react'
+import { CONTRACT_MESSAGE, reportContractError } from '@/lib/http'
 import { toast } from '@/lib/toast'
 import { jobEventSchema } from '../schemas/learned'
 import { learnedKey } from './useLearnedMaterial'
@@ -16,8 +17,13 @@ export function useSpaceEvents(studentId: string, spaceId: string | undefined) {
     if (!spaceId) return
     const source = new EventSource(`/api/spaces/${spaceId}/events`)
     source.addEventListener('job', (e) => {
-      const parsed = jobEventSchema.safeParse(JSON.parse((e as MessageEvent<string>).data))
-      if (!parsed.success) return
+      const received: unknown = JSON.parse((e as MessageEvent<string>).data)
+      const parsed = jobEventSchema.safeParse(received)
+      if (!parsed.success) {
+        reportContractError('job event', parsed.error, received)
+        toast(CONTRACT_MESSAGE, TriangleAlert)
+        return
+      }
       const { outcome, status, message } = parsed.data
       if (outcome === 'saved') {
         toast(message, Book)

@@ -12,6 +12,14 @@ export class ApiError extends Error {
   }
 }
 
+/** What the Student sees when the server's reply is not what the app expects. */
+export const CONTRACT_MESSAGE = 'Jimmy got a reply the app did not understand. Please try again.'
+
+/** A reply that does not match its schema: the details go to the console for developers. */
+export function reportContractError(source: string, error: z.ZodError, received: unknown) {
+  console.error(`[contract] ${source} does not match its schema`, error.issues, received)
+}
+
 export const errorMessage = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback)
 
 async function send(path: string, init: RequestInit): Promise<Response> {
@@ -33,7 +41,13 @@ async function send(path: string, init: RequestInit): Promise<Response> {
 /** Calls the API and parses the response with the schema, so types come from the schema. */
 export async function request<S extends z.ZodType>(path: string, schema: S, init: RequestInit = {}): Promise<z.infer<S>> {
   const res = await send(path, init)
-  return schema.parse(await res.json())
+  const body: unknown = await res.json()
+  const parsed = schema.safeParse(body)
+  if (!parsed.success) {
+    reportContractError(`${init.method ?? 'GET'} ${path}`, parsed.error, body)
+    throw new ApiError(res.status, 'contract', CONTRACT_MESSAGE)
+  }
+  return parsed.data
 }
 
 /** For endpoints that answer 204 with no body. */

@@ -936,8 +936,8 @@ export interface paths {
         };
         /**
          * Usage
-         * @description Tokens and estimated cost of the Student's answers, newest first, optionally for
-         *     one Study Space and from a date on.
+         * @description The Student's Model calls from the ledger, newest first, optionally for one Study
+         *     Space and from a date on, with what they have spent today against the Daily limit.
          */
         get: operations["usage_usage_get"];
         put?: never;
@@ -1948,6 +1948,8 @@ export interface components {
          * @description Only what is sent changes. An empty model name goes back to the default.
          */
         SettingsIn: {
+            /** Daily Limit Usd */
+            daily_limit_usd?: number | null;
             /** Max Tokens */
             max_tokens?: number | null;
             /** Show Usage */
@@ -1963,16 +1965,22 @@ export interface components {
         };
         /** SettingsOut */
         SettingsOut: {
+            /** Daily Limit Usd */
+            daily_limit_usd: number;
             /** Embedding Dimensions */
             embedding_dimensions: number;
             /** Embedding Locked */
             embedding_locked: boolean;
             /** Embedding Model */
             embedding_model: string;
+            /** Max Daily Limit Usd */
+            max_daily_limit_usd: number;
             /** Max Tokens */
             max_tokens: number;
             /** Show Usage */
             show_usage: boolean;
+            /** Spent Today Usd */
+            spent_today_usd: number;
             /** Temperature */
             temperature: number;
             /** Tools */
@@ -2380,8 +2388,13 @@ export interface components {
             /** Name */
             name: string;
         };
-        /** UsageItem */
+        /**
+         * UsageItem
+         * @description One Model call from the ledger.
+         */
         UsageItem: {
+            /** Cost Estimated */
+            cost_estimated: boolean;
             /** Cost Usd */
             cost_usd: number | null;
             /**
@@ -2389,25 +2402,36 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-            /** Message Id */
-            message_id: string;
+            /** Id */
+            id: string;
+            /** Latency Ms */
+            latency_ms: number;
             /** Model */
-            model: string | null;
-            /** Question */
-            question: string;
+            model: string;
+            /** Purpose */
+            purpose: string;
+            /** Status */
+            status: string;
             /** Tokens In */
-            tokens_in: number | null;
+            tokens_in: number;
             /** Tokens Out */
-            tokens_out: number | null;
-            /** Tools */
-            tools: string[];
+            tokens_out: number;
         };
         /** UsageOut */
         UsageOut: {
-            /** Answers */
-            answers: number;
+            /** Calls */
+            calls: number;
+            /** Daily Limit Usd */
+            daily_limit_usd: number;
             /** Items */
             items: components["schemas"]["UsageItem"][];
+            /**
+             * Resets At
+             * Format: date-time
+             */
+            resets_at: string;
+            /** Today Usd */
+            today_usd: number;
             /** Total Usd */
             total_usd: number;
         };

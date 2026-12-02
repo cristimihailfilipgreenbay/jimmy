@@ -12,11 +12,15 @@ export const settingsSchema = z.object({
   embedding_model: z.string(),
   embedding_dimensions: z.number(),
   embedding_locked: z.boolean(),
+  // The Student's Daily limit in dollars (0: none), the most it can be set to, and what is spent today.
+  daily_limit_usd: z.number(),
+  max_daily_limit_usd: z.number(),
+  spent_today_usd: z.number(),
 })
 export type DeveloperSettings = z.infer<typeof settingsSchema>
 
 /** What PUT /settings takes; only what is sent changes. */
-export type SettingsChange = Partial<Pick<DeveloperSettings, 'tutor_model' | 'temperature' | 'max_tokens' | 'show_usage'>> & {
+export type SettingsChange = Partial<Pick<DeveloperSettings, 'tutor_model' | 'temperature' | 'max_tokens' | 'show_usage' | 'daily_limit_usd'>> & {
   tools?: Record<string, boolean>
 }
 
@@ -35,15 +39,26 @@ export const modelSchema = z.object({
 export type ModelOption = z.infer<typeof modelSchema>
 export const modelsSchema = z.array(modelSchema)
 
+// One Model call from the ledger.
 export const usageItemSchema = z.object({
-  message_id: z.string(),
-  question: z.string(),
-  model: z.string().nullable(),
-  tools: z.array(z.string()),
-  tokens_in: z.number().nullable(),
-  tokens_out: z.number().nullable(),
-  cost_usd: z.number().nullable(),
+  id: z.string(),
   created_at: z.string(),
+  purpose: z.string(),
+  model: z.string(),
+  tokens_in: z.number(),
+  tokens_out: z.number(),
+  cost_usd: z.number().nullable(),
+  // True when the cost is tokens times the list price, not OpenRouter's own figure.
+  cost_estimated: z.boolean(),
+  latency_ms: z.number(),
+  status: z.string(),
 })
-export const usageSchema = z.object({ total_usd: z.number(), answers: z.number(), items: z.array(usageItemSchema) })
+export const usageSchema = z.object({
+  total_usd: z.number(),
+  calls: z.number(),
+  today_usd: z.number(),
+  daily_limit_usd: z.number(),
+  resets_at: z.string(),
+  items: z.array(usageItemSchema),
+})
 export type Usage = z.infer<typeof usageSchema>

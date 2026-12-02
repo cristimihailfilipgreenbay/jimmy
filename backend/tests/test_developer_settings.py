@@ -112,6 +112,10 @@ def sampling(monkeypatch, supported):
         "app.chat.agent.get_settings",
         lambda: SimpleNamespace(tutor_model="a/b", openrouter_api_key="key"),
     )
+    monkeypatch.setattr(
+        "app.ledger.clients.get_settings",
+        lambda: SimpleNamespace(openrouter_api_key="key"),
+    )
     monkeypatch.setattr("app.chat.agent.supports_temperature", lambda name: supported)
     return make_model(TutorSettings(temperature=0.2, max_tokens=500))
 

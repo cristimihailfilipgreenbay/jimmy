@@ -151,7 +151,7 @@ Jimmy is a study tutor organised around **Study Spaces**, one per subject. The s
 
 **Models and cost**
 - A stronger model for tutoring, essays and grading; a cheaper model for background work (Topic extraction, Promotion decisions, classification). Both are set by environment variables and overridable in the Developer screen. The embedding model is not overridable once chunks exist.
-- Every Model call is recorded with its purpose, tokens and real cost, and shown on the Developer screen. A per-Student Daily limit and a global daily cap are checked before each call (ADR 0006). Older turns of a long chat are replaced by a Conversation summary once the history passes a share of the model's context window.
+- Every Model call is recorded with its purpose, tokens and real cost, and shown on the Developer screen. A per-Student Daily limit and a global daily cap are checked before each call (ADR 0006). When the history of a long chat passes a share of the model's context window, the Student is asked whether to replace the older turns with a Conversation summary (or types /compact); it is never done automatically.
 - Every model reply that is data uses structured outputs, and a reply that cannot be parsed goes to a Dispute or fails closed (ADR 0005).
 
 **Guardrails**

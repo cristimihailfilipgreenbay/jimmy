@@ -209,3 +209,27 @@ def test_a_call_over_the_limit_is_refused_before_it_starts(written, monkeypatch)
     with pytest.raises(DailyLimitReached):
         run(LedgerHandler("tutor"), reply())
     assert written == []
+
+
+def test_a_chat_call_the_client_retried_is_recorded_as_retried(written):
+    handler = LedgerHandler("tutor")
+    run_id = uuid.uuid4()
+    handler.on_chat_model_start(
+        {}, [[]], run_id=run_id, metadata={"ls_model_name": "m"}
+    )
+    # The client made the request, got a 429, and made it again.
+    clients._count_request(None)
+    clients._count_request(None)
+    handler.on_llm_end(reply(cost=0.1), run_id=run_id)
+    assert written[0]["status"] == "retried"
+
+
+def test_a_chat_call_with_one_request_is_ok(written):
+    handler = LedgerHandler("tutor")
+    run_id = uuid.uuid4()
+    handler.on_chat_model_start(
+        {}, [[]], run_id=run_id, metadata={"ls_model_name": "m"}
+    )
+    clients._count_request(None)
+    handler.on_llm_end(reply(cost=0.1), run_id=run_id)
+    assert written[0]["status"] == "ok"

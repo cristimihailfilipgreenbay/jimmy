@@ -12,8 +12,6 @@ from app.ledger.clients import chat_model
 from app.study.graph import build_study_graph
 from app.study.sources import find_passage
 
-TIMEOUT = 60
-
 
 def make_study_model(name: str) -> ChatOpenAI:
     settings = get_settings()
@@ -21,7 +19,7 @@ def make_study_model(name: str) -> ChatOpenAI:
         raise ModelNotConfigured("TUTOR_MODEL is not set.")
     if not settings.openrouter_api_key:
         raise ModelNotConfigured("OPENROUTER_API_KEY is not set.")
-    return chat_model("question", name, temperature=0.4, timeout=TIMEOUT, max_retries=1)
+    return chat_model("question", name, temperature=0.4)
 
 
 @lru_cache

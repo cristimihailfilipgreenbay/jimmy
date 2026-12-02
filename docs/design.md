@@ -56,7 +56,7 @@ The empty Chat (`features/chat/components/ChatEmpty.tsx`) follows the prototype 
 
 | Element | Prototype behaviour | Built in |
 | --- | --- | --- |
-| Chats | A Study Space has several chats. The right column of the Chat screen holds "Chats" (newest first, grouped by day, twenty at a time) beside "Sources"; on a phone a "Chats" button in the chat header opens the list in a bottom sheet. "New chat" sits in the chat header and at the top of the list, with "Back to your last chat" under the empty card. A chat can be renamed (empty goes back to the first question) and deleted after a confirmation, from its "⋯" menu or by right-click. | [#60](https://github.com/cristimihailfilipgreenbay/jimmy/issues/60) |
+| Chats | A Study Space has several chats. The right column of the Chat screen holds "Chats" (newest first, grouped by day, twenty at a time) beside "Sources"; on a phone a "Chats" button in the chat header opens the list in a bottom sheet. "New chat" sits in the chat header and at the top of the list, with "Back to your last chat" under the empty card. A chat can be renamed (empty goes back to the first question) and deleted after a confirmation, from its "⋯" menu or by right-click. | #60 |
 
 The Developer screen (`features/developer/`, at `/developer`, linked from Settings) follows the prototype, with the real tools in place of its example list, and two additions the issue needs: the model picker is a shadcn select with three models (it replaces the prototype's native select), an info icon beside Temperature explains that some models ignore it (the slider is then switched off), and a line under the controls says the embedding model is locked. `search_notes` is listed with its switch on and disabled, because every answer starts with it. Under each answer, the grey "tokens in · out · ≈ cost" pill shows while "Show under each answer" is on (the default).
 
@@ -91,3 +91,14 @@ Two things in this feature are not in the prototype, because the issue asks for 
 ## 9. Out of scope for v1
 
 Posting or publishing anything, image generation, analytics, password reset by email, OCR, hybrid search, spaced-repetition scheduling, deployment.
+
+## Deliberate differences from the prototype
+
+The UI is built from the prototype "Jimmy — Study Tutor Prototype" (https://claude.ai/artifact/TSNW2vrvQXEA6QRmi1WLDt). These differences were asked for and are not mistakes:
+
+- The full stop of the "jimmy." wordmark keeps the primary colour instead of taking the Study Space's.
+- While Jimmy answers, three jumping dots and a status (Thinking…, Searching your notes…, Writing…) sit beside its avatar.
+- Space tabs slide the screen in the direction of the tab (`lib/spaceTabs.ts`, `.tab-next` and `.tab-prev` in `index.css`) instead of only fading.
+- Menu items show their highlight on keyboard focus only (`focus-visible`), so a menu opened with the mouse does not look as if its first item were selected.
+
+To tint a screen with a Study Space's colour, wrap it in `style={accentStyle(accent)}` (`features/spaces/lib/accents.ts`) and use `bg-space`, `bg-space-soft` and `text-space-ink`.

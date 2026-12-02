@@ -1,0 +1,19 @@
+# Build status
+
+What is built, by issue. Everything else is planned in the open issues; each issue names the issues it needs first. The decisions behind the planned work are the records 0004 to 0008 in `docs/adr/`.
+
+## Built
+
+- **Foundation (#1 to #4, #22, #23, #28):** `docker-compose.yml`, `.env.example`, a FastAPI backend with `/health`, Alembic, sign-up and sign-in (email and password, JWT cookie), Study Spaces (create, list, delete), a five-step onboarding page (the app is closed until `onboarded` is true), the React shell and theme.
+- **Notes and retrieval:** Notes upload (PDF, Markdown, text; scanned, oversized and unsupported files rejected) that chunks, embeds through OpenRouter and stores chunks with `space_id`; the single retrieval function `app/chunks/retrieval.py`.
+- **Tutor chat (`app/chat/`):** `create_agent` with `search_notes`, `search_library`, `search_learned_material`, `search_wikipedia`, `search_web`, `compare_sources` and `save_flashcards`; Citation check, step cap and doom-loop stop; SSE over `/threads/{id}/messages`; chat history, new chat, rename and delete.
+- **Subject Library (#6):** `app/library/`, the seed command, a per-Space switch.
+- **Guardrails (#8):** `app/guardrails/`, input guard, off-topic redirect, injection scan of Notes and web text (ADR 0003).
+- **Promotion and Learned Material (#9):** `app/learned/`, `app/jobs/`, the Promotion gate, background saving with toasts, a review tab on the Space dashboard.
+- **Web lookup (#7):** `search_wikipedia` and `search_web`, web Findings shown as "Unreviewed web" Citations, gated by the web search preference and `TAVILY_API_KEY`.
+- **Conflict resolution (#10):** `app/conflicts/`, a chat pause answered at `/threads/{id}/resume`, stored decisions, an inline Conflict card.
+- **Study (#11, #12, #19):** `app/study/`, the Study Session graph, the Weak Topic rule, Disputed grading, and the formats Quick Quiz (multiple choice), Short Quiz, Essay and Test (a mix ending in an Essay, graded on a rubric kept in `quiz_attempts.criteria`).
+- **Flashcards (#13):** `app/flashcards/`, the drafting graph and review pause, `app/profile/` facts. Again and Hard only flip the card back and Got it moves on; there is no spaced-repetition scheduling (see `design.md`).
+- **Feedback and Profile (#15):** 👍/👎 with reason chips, ratings sent to LangSmith on the answer's `trace_id`, three "Too long" ratings propose an answer style that needs Approval.
+- **Developer screen (#16):** `app/settings/`, per-Student model (one of three), temperature, max tokens and tool switches, the OpenRouter model list, `GET /usage`, estimated cost per answer. Settings also has Profile, Sources and Memory sections.
+- **Evaluation report (#17):** `eval/`, `docker compose exec backend python -m eval.run` writes `eval/report.md`.

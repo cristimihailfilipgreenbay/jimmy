@@ -74,6 +74,19 @@ class UsageItem(BaseModel):
     status: str
 
 
+class ContextOut(BaseModel):
+    """How full the model's context window is for the Student's latest chat."""
+
+    model: str
+    window_tokens: int
+    # An estimate of what the next question would send: the summary and the messages it
+    # does not cover.
+    used_tokens: int
+    # Above this, the older messages are replaced by a summary.
+    threshold_tokens: int
+    summarised: bool
+
+
 class UsageOut(BaseModel):
     # Cost of every call counted, not only the ones listed.
     total_usd: float
@@ -82,4 +95,6 @@ class UsageOut(BaseModel):
     today_usd: float
     daily_limit_usd: float
     resets_at: datetime
+    # Null before the Student has chatted.
+    context: ContextOut | None
     items: list[UsageItem]

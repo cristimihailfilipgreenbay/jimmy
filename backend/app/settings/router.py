@@ -4,6 +4,8 @@ from datetime import datetime, timedelta
 from fastapi import APIRouter, Query
 from sqlalchemy import func, select
 
+from app.chat.compaction import history_tokens
+from app.chat.models import Message, Thread
 from app.config import get_settings
 from app.db import SessionDep
 from app.documents.models import Document
@@ -11,8 +13,9 @@ from app.errors import ApiError
 from app.ledger.models import ModelCall
 from app.ledger.service import day_start, spent_since, student_limit
 from app.settings.models import Settings
-from app.settings.openrouter import ModelListUnavailable, fetch_models
+from app.settings.openrouter import ModelListUnavailable, context_window, fetch_models
 from app.settings.schemas import (
+    ContextOut,
     ModelOut,
     SettingsIn,
     SettingsOut,
@@ -163,6 +166,7 @@ def usage(
         today_usd=spent_since(session, start, student.id),
         daily_limit_usd=student_limit(session, student.id),
         resets_at=start + timedelta(days=1),
+        context=_context(session, student.id),
         items=[
             UsageItem(
                 id=str(c.id),
@@ -178,4 +182,34 @@ def usage(
             )
             for c in rows
         ],
+    )
+
+
+def _context(session, student_id: uuid.UUID) -> ContextOut | None:
+    """The context meter: the Student's latest chat against their Tutor model's window."""
+    thread = session.scalar(
+        select(Thread)
+        .join(Message, Message.thread_id == Thread.id)
+        .join(Space, Space.id == Thread.space_id)
+        .where(Space.student_id == student_id, Thread.kind == "chat")
+        .order_by(Message.created_at.desc())
+        .limit(1)
+    )
+    if thread is None:
+        return None
+    rows = list(
+        session.scalars(
+            select(Message)
+            .where(Message.thread_id == thread.id)
+            .order_by(Message.created_at, Message.role.desc())
+        )
+    )
+    model = resolve(session.get(Settings, student_id)).tutor_model
+    window = context_window(model)
+    return ContextOut(
+        model=model,
+        window_tokens=window,
+        used_tokens=history_tokens(thread, rows),
+        threshold_tokens=int(window * get_settings().compaction_threshold),
+        summarised=thread.summary is not None,
     )

@@ -58,6 +58,9 @@ class MessageOut(BaseModel):
     # The Student's 👍/👎 on this answer, and why, if given.
     rating: Literal["up", "down"] | None = None
     rating_comment: str | None = None
+    # True on the last message the Conversation summary covers: the chat shows an
+    # "Earlier messages summarised" marker after it.
+    summarised_through: bool = False
 
     model_config = {"from_attributes": True}
 

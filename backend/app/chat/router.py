@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from sqlalchemy import case, func, select, tuple_
 
 from app.chat.agent import ModelNotConfigured, build_agent
+from app.chat.compaction import compact_if_needed, model_history
 from app.chat.dependencies import ThreadDep
 from app.chat.events import stream_event
 from app.chat.models import Message, Thread
@@ -18,7 +19,6 @@ from app.chat.prompt import preferences_text
 from app.chat.runner import (
     Event,
     config_for,
-    history_messages,
     pending_interrupt,
     redirect_turn,
     resume_turn,
@@ -222,6 +222,7 @@ def list_messages(
         rated = ratings.get(m.id)
         out.rating = rated.rating if rated else None
         out.rating_comment = rated.comment if rated else None
+        out.summarised_through = m.id == thread.summary_through
         items.append(out)
     return CursorPage(
         items=items,
@@ -266,6 +267,7 @@ def send_message(
     )
     space = session.get(Space, thread.space_id)
     profile = session.get(Profile, student.id)
+    tutor = load_tutor_settings(session, student.id)
     with call_scope(thread.space_id):
         verdict = check_input(
             body.content, space.name if space else "", profile and profile.course
@@ -294,10 +296,13 @@ def send_message(
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
+    with call_scope(thread.space_id):
+        compact_if_needed(session, thread, earlier, tutor.tutor_model)
+    history = model_history(thread, earlier)
     events = run_turn(
         thread_id=thread.id,
         space_id=thread.space_id,
-        history=history_messages(earlier),
+        history=history,
         question=body.content,
         library=bool(space and space.library_enabled),
         web=bool(profile and profile.web_search_enabled),
@@ -306,7 +311,7 @@ def send_message(
         checkpointer=get_checkpointer(),
         turn_id=question.id,
         preferences=_preferences(session, student.id, profile),
-        tutor=load_tutor_settings(session, student.id),
+        tutor=tutor,
     )
     return StreamingResponse(
         _sse(scoped_events(events, thread.space_id)),

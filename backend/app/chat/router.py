@@ -1,4 +1,5 @@
 import json
+import logging
 import uuid
 from collections.abc import Iterator
 from datetime import datetime
@@ -6,13 +7,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
 from fastapi.responses import StreamingResponse
+from pydantic import ValidationError
 from sqlalchemy import case, func, select, tuple_
 
 from app.chat.agent import ModelNotConfigured, build_agent
 from app.chat.dependencies import ThreadDep
+from app.chat.events import stream_event
 from app.chat.models import Message, Thread
 from app.chat.prompt import preferences_text
 from app.chat.runner import (
+    Event,
     config_for,
     history_messages,
     pending_interrupt,
@@ -50,6 +54,7 @@ from app.spaces.models import Space
 from app.students.dependencies import StudentDep
 from app.students.models import Profile
 
+log = logging.getLogger(__name__)
 router = APIRouter(tags=["chat"])
 
 SpaceDep = Annotated[Space, Depends(get_owned_space)]
@@ -234,6 +239,15 @@ def list_messages(
 
 def _sse(events: Iterator) -> Iterator[str]:
     for event in events:
+        try:
+            # A payload that does not match its model never reaches the browser.
+            stream_event.validate_python({"type": event.type, **event.data})
+        except ValidationError:
+            log.exception("Stream event %r does not match its model", event.type)
+            event = Event(
+                "error",
+                {"code": "invalid_event", "message": "Jimmy sent an unexpected reply."},
+            )
         yield f"event: {event.type}\ndata: {json.dumps(event.data)}\n\n"
 
 

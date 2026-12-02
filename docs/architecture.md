@@ -43,7 +43,7 @@ Configuration comes from `.env`: OpenRouter key, Tavily key, LangSmith key and e
 
 ```mermaid
 flowchart TD
-    Q[Student message] --> G[Input guard<br/>NeMo, scope check]
+    Q[Student message] --> G[Input guard<br/>prompted classifier, scope check]
     G --> A{Agent decides}
     A -->|notes| N[search_notes]
     A -->|library| L[search_library]
@@ -53,15 +53,15 @@ flowchart TD
     N --> A
     L --> A
     W --> A
-    W --> PR[promote_finding<br/>structured decision]
-    PR -->|save| BG[[background task]]
     A --> CC[Citation check]
     CC --> R[Streamed answer]
+    R -.->|web Finding| PR[Promotion decision<br/>after the answer]
+    PR -->|save| BG[[background task]]
 ```
 
-Tools, all toggleable: `search_notes`, `search_library`, `search_wikipedia`, `search_web`, `compare_sources`, `promote_finding`, `record_quiz_result`, `save_flashcards`.
+Tools, all toggleable: `search_notes`, `search_library`, `search_learned_material`, `search_wikipedia`, `search_web`, `compare_sources`, `save_flashcards`. Promotion is not a tool: it runs in the background after the answer is sent, on the web Findings that were cited. Quiz results are recorded by the Study Session graph, not by the Tutor.
 
-Middleware: input guard; text in Notes and Findings treated as data, never instructions; iteration cap of 8 and doom-loop stop at 3 identical calls; Citation check on every answer; tool policy and logging; summarisation for long chats.
+Middleware: input guard; text in Notes and Findings treated as data, never instructions; iteration cap of 8 and doom-loop stop at 3 identical calls; Citation check on every answer; tool policy and logging. Summarising long chats is planned (issue 74).
 
 ### 4.2 Study Session (`StateGraph`, Quiz and Test)
 

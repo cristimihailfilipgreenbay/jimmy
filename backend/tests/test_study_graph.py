@@ -27,12 +27,13 @@ from app.study.models import (
     WeakTopic,
 )
 from app.topics.models import Topic
+from tests.fakes import JsonModel
 
 SPACE = uuid.uuid4()
 THREAD = uuid.uuid4()
 
 
-class FakeModel:
+class FakeModel(JsonModel):
     """Writes either kind of question (the right answer is "right") and grades a short
     answer by whether it says "right"."""
 
@@ -81,6 +82,16 @@ class UnsureGrader(FakeModel):
         }
         text = json.dumps(data)
         return type("R", (), {"content": text, "text": text})()
+
+
+class CutOffGrader(FakeModel):
+    """Writes questions as usual, but every grade it gives is cut off mid-reply."""
+
+    def invoke(self, messages):
+        if messages[0].content.startswith("You grade"):
+            text = '{"score": 1, "confid'
+            return type("R", (), {"content": text, "text": text})()
+        return super().invoke(messages)
 
 
 def passage_finder(session, space_id, topic, avoid):
@@ -317,6 +328,33 @@ def test_a_test_never_pauses_for_a_dispute(db, written):
     with Session(db) as s:
         assert s.scalar(select(QuizAttempt)).graded_by == "auto"
         assert s.scalar(select(Dispute)) is None
+
+
+@pytest.mark.parametrize("kind", ["quiz", "test"])
+def test_an_unreadable_grade_is_not_saved_the_student_decides(db, written, kind):
+    graph, config, _sid, topic = _start(db, grader=CutOffGrader(), kind=kind)
+    _submit(graph, config, "right")
+    # A Test never pauses for an unsure grade, but there is no grade here at all.
+    assert _pending(graph, config)[0]["kind"] == "dispute"
+    with Session(db) as s:
+        assert s.scalar(select(QuizAttempt)) is None
+        assert s.get(WeakTopic, (SPACE, topic)) is None
+    _submit(graph, config, "correct")
+    with Session(db) as s:
+        attempt = s.scalar(select(QuizAttempt))
+        assert attempt.graded_by == "student" and attempt.is_correct
+        dispute = s.scalar(select(Dispute))
+        assert dispute.decision == "correct" and dispute.auto_confidence == 0.0
+
+
+def test_an_unreadable_grade_cannot_make_a_topic_weak_by_itself(db, written):
+    graph, config, _sid, topic = _start(db, total=5, grader=CutOffGrader(), kind="test")
+    for _ in range(2):
+        _submit(graph, config, "right")
+        _submit(graph, config, "correct")
+    with Session(db) as s:
+        weak = s.get(WeakTopic, (SPACE, topic))
+        assert weak is None or not weak.is_weak
 
 
 def test_a_test_adapts_like_a_quiz_when_asked(db):

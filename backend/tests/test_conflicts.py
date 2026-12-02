@@ -15,8 +15,8 @@ from app.chat.agent import build_agent
 from app.chat.runner import config_for, pending_interrupt
 from app.chat.tools import RunSources
 from app.conflicts import compare
-from app.conflicts.compare import parse_verdict
 from app.conflicts.tool import decision_text, make_compare_sources
+from tests.fakes import JsonModel
 
 
 class ScriptedModel(BaseChatModel):
@@ -61,11 +61,30 @@ def _sources() -> RunSources:
     return sources
 
 
-def test_parse_verdict_accepts_the_three_words_and_nothing_else():
-    assert parse_verdict({"verdict": "Contradict"}) == "contradict"
-    assert parse_verdict({"verdict": "agree"}) == "agree"
-    assert parse_verdict({"verdict": "wrong"}) == "unrelated"
-    assert parse_verdict({}) == "unrelated"
+class Replies(JsonModel):
+    def __init__(self, text):
+        self.text, self.calls = text, 0
+
+    def invoke(self, _messages):
+        self.calls += 1
+        return type("R", (), {"content": self.text, "text": self.text})()
+
+
+def test_the_three_verdicts_are_accepted():
+    for verdict in ("contradict", "agree", "unrelated"):
+        model = Replies(f'{{"verdict": "{verdict}"}}')
+        assert compare.compare_passages(f"a-{verdict}", "b", model) == verdict
+
+
+def test_a_verdict_outside_the_three_words_is_retried_then_counts_as_unrelated():
+    model = Replies('{"verdict": "wrong"}')
+    assert compare.compare_passages("a-wrong", "b-wrong", model) == "unrelated"
+    assert model.calls == 2
+
+
+def test_a_cut_off_reply_never_raises_a_conflict():
+    model = Replies('{"verdict": "contra')
+    assert compare.compare_passages("a-cut", "b-cut", model) == "unrelated"
 
 
 def test_a_failing_comparison_never_raises_a_conflict():

@@ -19,9 +19,11 @@ from app.chunks.retrieval import search_chunks
 from app.config import get_settings
 from app.db import engine
 from app.documents.embeddings import embed_texts
-from app.guardrails.classify import ask_json, openrouter_model, scan_passages
+from app.guardrails.classify import openrouter_model, scan_passages
 from app.jobs.service import finish_job, start_job
 from app.learned.models import LearnedMaterial
+from app.learned.schemas import PromotionReply
+from app.structured import ask
 
 log = logging.getLogger(__name__)
 
@@ -34,9 +36,7 @@ EXCERPT_CHARS = 400
 
 DECISION_POLICY = """You are a study tutor deciding whether a web page you just used to answer a \
 Student should be saved in their Study Space "{space}" for later. Judge the page, not the answer.
-Reply with JSON only:
-{{"save": true or false, "reason": "one short sentence", "relevant": true or false, \
-"reputable": true or false, "stable": true or false}}
+Give "reason" as one short sentence.
 - relevant: it is about a subject the Study Space covers, not a one-off curiosity.
 - reputable: Wikipedia, a university, a publisher, a government or standards body, an encyclopaedia. \
 Not a forum, blog, shop or social media.
@@ -53,14 +53,14 @@ class Decision:
     stable: bool
 
 
-def parse_decision(data: dict) -> Decision:
-    """A decision from the model's JSON. Anything missing counts as a no."""
+def parse_decision(reply: PromotionReply) -> Decision:
+    """A decision from the model's reply; the reason is trimmed."""
     return Decision(
-        save=data.get("save") is True,
-        reason=str(data.get("reason") or "").strip()[:300],
-        relevant=data.get("relevant") is True,
-        reputable=data.get("reputable") is True,
-        stable=data.get("stable") is True,
+        save=reply.save,
+        reason=reply.reason.strip()[:300],
+        relevant=reply.relevant,
+        reputable=reply.reputable,
+        stable=reply.stable,
     )
 
 
@@ -89,8 +89,10 @@ def decide(finding: Citation, space_name: str, model=None) -> Decision:
         f"Title: {finding.document}\nSite: {finding.page_or_section}\n"
         f"URL: {finding.url}\n\n{finding.passage}"
     )
-    data = ask_json(model, DECISION_POLICY.format(space=space_name), text)
-    return parse_decision(data)
+    # A reply that cannot be used raises `ReplyUnusable`: the Finding is not saved and the
+    # Job ends as failed (see `promote_finding`).
+    reply = ask(model, PromotionReply, DECISION_POLICY.format(space=space_name), text)
+    return parse_decision(reply)
 
 
 def is_duplicate(space_id: uuid.UUID, url: str, vector: list[float]) -> bool:

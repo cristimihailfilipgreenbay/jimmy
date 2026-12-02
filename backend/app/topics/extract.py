@@ -2,11 +2,11 @@
 
 from collections.abc import Callable
 
-from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
 
 from app.config import get_settings
+from app.structured import ask
 from app.topics.review import MAX_NAME, clean_name
 
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
@@ -74,10 +74,5 @@ def make_model() -> ChatOpenAI:
 def propose_topics(texts: list[str], model=None) -> list[str]:
     """The proposed Topic names for a document's chunk texts."""
     model = model or make_model()
-    answer = model.with_structured_output(TopicNames).invoke(
-        [
-            SystemMessage(SYSTEM),
-            HumanMessage(f"<notes>\n{sample_text(texts)}\n</notes>"),
-        ]
-    )
+    answer = ask(model, TopicNames, SYSTEM, f"<notes>\n{sample_text(texts)}\n</notes>")
     return normalise_names(answer.topics)

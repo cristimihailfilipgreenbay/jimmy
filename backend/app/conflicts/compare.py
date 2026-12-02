@@ -1,14 +1,16 @@
 """Do two passages agree, contradict each other, or say unrelated things?
 
-A cheap model answers; `parse_verdict` turns its JSON into one of three words. Anything
-unclear counts as `unrelated`, so a failing model never raises a false Conflict.
+A cheap model answers with one of three words. A reply that cannot be used counts as
+`unrelated` and is logged, so a failing model never raises a false Conflict (ADR 0005).
 """
 
 import hashlib
 import logging
 
 from app.config import get_settings
-from app.guardrails.classify import ask_json, openrouter_model
+from app.conflicts.schemas import ComparisonReply
+from app.guardrails.classify import openrouter_model
+from app.structured import ask
 
 log = logging.getLogger(__name__)
 
@@ -18,7 +20,7 @@ MAX_CHARS = 1500
 
 POLICY = """You compare two passages about a study subject. Passage A is from the \
 Student's own Notes, passage B is from another source.
-Reply with JSON only: {"verdict": "agree" | "contradict" | "unrelated"}
+Give your verdict:
 - contradict: they make claims about the same thing that cannot both be true.
 - agree: they make the same claim, or one adds detail that does not clash with the other.
 - unrelated: they are about different things.
@@ -30,11 +32,6 @@ _seen: dict[str, str] = {}
 _MAX_SEEN = 500
 
 
-def parse_verdict(data: dict) -> str:
-    verdict = str(data.get("verdict", "")).strip().lower()
-    return verdict if verdict in VERDICTS else UNRELATED
-
-
 def compare_passages(notes: str, other: str, model=None) -> str:
     key = hashlib.sha256(f"{notes}\x00{other}".encode()).hexdigest()
     if key in _seen:
@@ -44,7 +41,7 @@ def compare_passages(notes: str, other: str, model=None) -> str:
         return UNRELATED
     text = f"A (Notes):\n{notes[:MAX_CHARS]}\n\nB:\n{other[:MAX_CHARS]}"
     try:
-        verdict = parse_verdict(ask_json(model, POLICY, text))
+        verdict = ask(model, ComparisonReply, POLICY, text).verdict
     except Exception:
         log.warning("Source comparison unavailable", exc_info=True)
         return UNRELATED

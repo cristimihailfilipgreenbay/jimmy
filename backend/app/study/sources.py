@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.chat.citations import page_or_section
 from app.chunks.retrieval import search_chunks
 from app.documents.embeddings import embed_texts
-from app.guardrails.classify import scan_passages
+from app.guardrails.classify import ScanUnavailable, scan_passages
 
 ASSESSMENT_SOURCES = ("notes", "library", "learned")
 POOL = 8
@@ -53,7 +53,10 @@ def find_passage(
     rng.shuffle(candidates)
     # The Student's own Notes are scanned, as in the chat; a flagged passage is skipped.
     notes = [h.text for h in candidates if h.source_type == "notes"]
-    flagged = scan_passages(notes) if notes else set()
+    try:
+        flagged = scan_passages(notes) if notes else set()
+    except ScanUnavailable:
+        raise NoSource("The passages could not be checked just now.") from None
     flagged_texts = {notes[i] for i in flagged}
     for hit in candidates:
         if hit.text in flagged_texts:

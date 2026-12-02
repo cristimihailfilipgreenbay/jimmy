@@ -21,11 +21,12 @@ from app.profile.models import ProfileFact
 from app.spaces import models as _spaces  # noqa: F401
 from app.students import models as _students  # noqa: F401
 from app.topics.models import Topic
+from tests.fakes import JsonModel
 
 SPACE, STUDENT = uuid.uuid4(), uuid.uuid4()
 
 
-class FakeModel:
+class FakeModel(JsonModel):
     """Writes cards numbered by call, and answers the style prompt with `style`."""
 
     def __init__(self, style=""):

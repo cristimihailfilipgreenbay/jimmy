@@ -99,7 +99,7 @@ def test_long_documents_are_sampled_from_every_chunk():
 
 def test_proposals_come_from_a_fake_model():
     class FakeModel:
-        def with_structured_output(self, schema):
+        def with_structured_output(self, schema, **_):
             return self
 
         def invoke(self, messages):

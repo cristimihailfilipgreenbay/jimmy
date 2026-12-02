@@ -14,7 +14,7 @@ from app.chat.web import LookupFailed, Page, search_tavily, search_wikipedia
 from app.chunks.retrieval import search_chunks
 from app.db import engine
 from app.documents.embeddings import EmbeddingError, embed_texts
-from app.guardrails.classify import scan_passages
+from app.guardrails.classify import ScanUnavailable, scan_passages
 
 log = logging.getLogger(__name__)
 
@@ -24,6 +24,11 @@ TOP_K = 5
 MAX_DISTANCE = 0.65
 DISTANCE_SLACK = 0.12
 WITHHELD = "[a passage was withheld: it tried to give instructions to the assistant]"
+# The scan could not run, so nothing found is shown (ADR 0005).
+UNCHECKED = (
+    "The passages found could not be checked for safety just now, so none are shown. "
+    "Answer without them and say so."
+)
 
 
 def relevant(hits: list) -> list:
@@ -93,9 +98,14 @@ def _make_search(
         if not hits:
             return none, []
         # Notes are the Student's own uploads, so they are scanned; the Library is trusted.
-        flagged = (
-            scan_passages([h.text for h in hits]) if source_type == "notes" else set()
-        )
+        try:
+            flagged = (
+                scan_passages([h.text for h in hits])
+                if source_type == "notes"
+                else set()
+            )
+        except ScanUnavailable:
+            return UNCHECKED, []
         lines, found = [], []
         for i, hit in enumerate(hits):
             if i in flagged:
@@ -163,7 +173,10 @@ def _make_web_search(
             return f"The search failed ({exc}). Answer without it and say so.", []
         if not pages:
             return none, []
-        flagged = scan_passages([p.text for p in pages])
+        try:
+            flagged = scan_passages([p.text for p in pages])
+        except ScanUnavailable:
+            return UNCHECKED, []
         today = date.today().isoformat()
         lines, found = [], []
         for i, page in enumerate(pages):

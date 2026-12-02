@@ -140,7 +140,7 @@ The same checks run in GitHub Actions on every pull request.
 - Scanned PDFs are rejected (no OCR); search is vector only, with no keyword search.
 - Flashcards have no spaced-repetition scheduling: Again and Hard flip the card back, Got it moves on (see [docs/design.md](docs/design.md)).
 - It runs locally for one Student per browser; there is no password reset by email and no hosted deployment.
-- The guardrail classifier is a general model and fails open when unreachable.
+- The guardrail classifier is a general model. When it cannot be reached or its reply cannot be used, a message is held back (a retry message is shown) and the passages are not used (ADR 0005), so a flaky guard model blocks a Student.
 - Answers depend on the chosen model; the evaluation shows weak spots, for example some web answers have low faithfulness and context precision.
 - The embedding model is locked once chunks exist.
 - The Reading settings (theme, larger text) are not built.

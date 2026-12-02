@@ -4,6 +4,7 @@ import uuid
 from unittest.mock import patch
 
 import pytest
+from pydantic import ValidationError
 
 from app.chat.citations import Citation
 from app.learned.promotion import (
@@ -13,6 +14,7 @@ from app.learned.promotion import (
     promote_finding,
     promote_in_background,
 )
+from app.learned.schemas import PromotionReply
 
 GOOD = Decision(True, "core topic", relevant=True, reputable=True, stable=True)
 
@@ -47,18 +49,20 @@ def test_keeping_it_in_the_conversation_gives_the_tutors_reason():
     assert gate(keep, injected=False, duplicate=False) == "a one-off fact"
 
 
-def test_a_missing_or_loose_answer_counts_as_no():
-    assert parse_decision({}).save is False
-    assert parse_decision({"save": "yes", "relevant": 1}).save is False
+def test_a_reply_that_does_not_fit_the_schema_is_not_a_decision():
+    with pytest.raises(ValidationError):
+        PromotionReply.model_validate({})
+    with pytest.raises(ValidationError):
+        PromotionReply.model_validate_json('{"save": "yes", "relevant": 1}')
+
+
+def test_a_complete_reply_becomes_a_decision():
     d = parse_decision(
-        {
-            "save": True,
-            "reason": "x",
-            "relevant": True,
-            "reputable": True,
-            "stable": True,
-        }
+        PromotionReply(
+            save=True, reason=" x ", relevant=True, reputable=True, stable=True
+        )
     )
+    assert d.reason == "x"
     assert gate(d, injected=False, duplicate=False) is None
 
 

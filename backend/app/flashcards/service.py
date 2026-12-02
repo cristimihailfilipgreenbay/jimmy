@@ -10,6 +10,8 @@ from app.errors import ApiError
 from app.flashcards.models import Flashcard
 from app.flashcards.runtime import get_flashcard_graph
 from app.flashcards.schemas import CardOut, DraftBatchOut
+from app.ledger.scope import call_scope
+from app.ledger.service import DailyLimitReached
 from app.spaces.models import Space
 from app.study.schemas import SourceOut
 from app.study.service import topic_names
@@ -83,18 +85,23 @@ def start_batch(
     session.add(thread)
     session.commit()
     try:
-        get_flashcard_graph().invoke(
-            {
-                "space_id": str(space.id),
-                "student_id": str(space.student_id),
-                "thread_id": str(thread.id),
-                "topic_ids": [str(t) for t in chosen],
-                "count": count,
-                "pending": [],
-                "edits": [],
-            },
-            config(thread.id),
-        )
+        with call_scope(space.id):
+            get_flashcard_graph().invoke(
+                {
+                    "space_id": str(space.id),
+                    "student_id": str(space.student_id),
+                    "thread_id": str(thread.id),
+                    "topic_ids": [str(t) for t in chosen],
+                    "count": count,
+                    "pending": [],
+                    "edits": [],
+                },
+                config(thread.id),
+            )
+    except DailyLimitReached:
+        session.delete(thread)
+        session.commit()
+        raise
     except NoSource as exc:
         session.delete(thread)
         session.commit()

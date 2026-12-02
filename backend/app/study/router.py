@@ -11,6 +11,7 @@ from app.chat.agent import ModelNotConfigured
 from app.chat.models import Thread
 from app.db import SessionDep
 from app.errors import ApiError
+from app.ledger.scope import call_scope
 from app.pagination import (
     CursorPage,
     CursorQuery,
@@ -199,7 +200,10 @@ def _option_text(question: SessionQuestion, answer: str) -> str:
 def _run(study: StudySession, payload) -> None:
     """Run the graph to its next pause, turning its failures into API errors."""
     try:
-        get_study_graph().invoke(payload, _config(study))
+        with call_scope(study.space_id):
+            get_study_graph().invoke(payload, _config(study))
+    except ApiError:
+        raise
     except NoSource as exc:
         raise ApiError(409, "no_sources", str(exc)) from exc
     except ModelNotConfigured as exc:

@@ -25,6 +25,7 @@ from app.db import engine
 from app.documents.chunking import ChunkDraft, chunk_pages
 from app.documents.extract import Page
 from app.documents.models import Document
+from app.ledger.scope import call_scope
 from app.topics.models import Topic
 from app.topics.review import clean_name
 
@@ -239,7 +240,8 @@ def run_ingestion(
         "space_id": str(space_id),
         "pages": [{"number": p.number, "text": p.text} for p in pages],
     }
-    _run(graph, factory, document_id, state, thread_id)
+    with call_scope(space_id):
+        _run(graph, factory, document_id, state, thread_id)
 
 
 def resume_ingestion(
@@ -252,4 +254,9 @@ def resume_ingestion(
     """Continue after the Student's Topic review: save the Topics, embed, store."""
     factory = factory or (lambda: Session(engine))
     graph = graph or _real_graph(factory)
-    _run(graph, factory, document_id, Command(resume={"names": names}), thread_id)
+    with factory() as session:
+        space_id = session.scalar(
+            select(Document.space_id).where(Document.id == document_id)
+        )
+    with call_scope(space_id):
+        _run(graph, factory, document_id, Command(resume={"names": names}), thread_id)

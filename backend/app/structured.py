@@ -35,15 +35,26 @@ class ReplyUnusable(Exception):
 
 
 def ask[T: BaseModel](
-    model, schema: type[T], system: str, text: str, *, attempts: int = ATTEMPTS
+    model,
+    schema: type[T],
+    system: str,
+    text: str,
+    *,
+    purpose: str,
+    attempts: int = ATTEMPTS,
 ) -> T:
-    """One question to `model`, answered as a `schema`. Raises `ReplyUnusable`."""
+    """One question to `model`, answered as a `schema`. Raises `ReplyUnusable`.
+
+    `purpose` is what the ledger records the call as (ADR 0006); a second try of the same
+    question is recorded as retried."""
     runnable = model.with_structured_output(schema, method="json_schema")
     messages = [SystemMessage(system), HumanMessage(text)]
     last: Exception | None = None
     for attempt in range(1, attempts + 1):
         try:
-            reply = runnable.invoke(messages)
+            reply = runnable.invoke(
+                messages, config={"metadata": {"purpose": purpose, "attempt": attempt}}
+            )
         except _UNUSABLE as exc:
             last = exc
             log.warning(

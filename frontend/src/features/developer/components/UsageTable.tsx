@@ -1,75 +1,143 @@
+import { useState } from 'react'
+import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { cardClass } from '@/lib/styles'
 import { cn } from '@/lib/utils'
 import { useUsage } from '../queries/useDeveloper'
 import { formatCost } from '../lib/cost'
+import type { DeveloperSettings } from '../schemas/developer'
 
-// Tokens and estimated cost of the latest answers, with the switch for showing them under each answer.
+const PURPOSES: Record<string, string> = {
+  tutor: 'Tutor',
+  guard: 'Input guard',
+  scan: 'Injection scan',
+  conflict: 'Conflict check',
+  promotion: 'Promotion',
+  question: 'Question writer',
+  grader: 'Grader',
+  topics: 'Topics',
+  flashcards: 'Flashcards',
+  summary: 'Summary',
+  embedding: 'Embedding',
+}
+
+const time = (iso: string) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+
+// Every Model call from the ledger, with the Daily limit and the switch for showing usage under each answer.
 export function UsageTable({
   studentId,
-  showUsage,
-  disabled,
+  settings,
   onShowUsage,
+  onDailyLimit,
 }: {
   studentId: string
-  showUsage: boolean
-  disabled: boolean
+  settings: DeveloperSettings | undefined
   onShowUsage: (show: boolean) => void
+  onDailyLimit: (usd: number) => void
 }) {
   const { data: usage } = useUsage(studentId)
   const items = usage?.items ?? []
+  const [limit, setLimit] = useState<string | null>(null)
+  const max = settings?.max_daily_limit_usd ?? 0
+  const parsed = limit === null ? null : Number(limit)
+  const invalid = parsed !== null && (!Number.isFinite(parsed) || parsed <= 0 || (max > 0 && parsed > max))
+  const saveLimit = () => {
+    if (parsed === null || invalid) return
+    if (parsed !== settings?.daily_limit_usd) onDailyLimit(parsed)
+    setLimit(null)
+  }
+  const dailyLimit = usage?.daily_limit_usd ?? 0
+  const reached = dailyLimit > 0 && (usage?.today_usd ?? 0) >= dailyLimit
   return (
     <section className={cn(cardClass, 'mt-4')} aria-labelledby="d-usage">
       <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
         <div>
           <h2 id="d-usage" className="font-semibold">
-            Tokens and estimated cost per answer
+            Model calls
           </h2>
           <p className="text-sm text-muted-foreground">
-            Last {items.length} answers · total ≈ {formatCost(usage?.total_usd ?? 0)}
-            {usage && usage.answers > items.length && ` over ${usage.answers} answers`}
+            Last {items.length} of {usage?.calls ?? 0} calls · total {formatCost(usage?.total_usd ?? 0)}
           </p>
         </div>
         <label className="flex items-center gap-2 text-sm">
           Show under each answer
-          <Switch checked={showUsage} disabled={disabled} onCheckedChange={onShowUsage} aria-label="Show usage under each answer" />
+          <Switch checked={settings?.show_usage ?? true} disabled={!settings} onCheckedChange={onShowUsage} aria-label="Show usage under each answer" />
         </label>
+      </div>
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-2 border-t border-border px-5 py-3">
+        <div>
+          <label htmlFor="d-limit" className="mb-1.5 block text-sm font-medium">
+            Daily limit (USD)
+          </label>
+          <Input
+            id="d-limit"
+            type="number"
+            min={0.01}
+            step={0.01}
+            max={max > 0 ? max : undefined}
+            className="w-32 font-mono"
+            value={limit ?? (settings && settings.daily_limit_usd > 0 ? settings.daily_limit_usd : '')}
+            placeholder={settings && settings.daily_limit_usd === 0 ? 'none' : undefined}
+            disabled={!settings}
+            aria-invalid={invalid}
+            onChange={(e) => setLimit(e.target.value)}
+            onBlur={saveLimit}
+            onKeyDown={(e) => e.key === 'Enter' && saveLimit()}
+          />
+        </div>
+        <p className={cn('text-sm', reached ? 'text-destructive' : 'text-muted-foreground')} role={reached ? 'alert' : undefined}>
+          {reached ? 'Daily limit reached. ' : ''}
+          Today {formatCost(usage?.today_usd ?? 0)}
+          {dailyLimit > 0 ? ` of ${formatCost(dailyLimit)}` : ' (no limit)'} · resets at midnight UTC
+        </p>
+        {invalid && (
+          <p role="alert" className="text-xs text-destructive">
+            {max > 0 ? `Use an amount above 0 and up to $${max.toFixed(2)}: you can lower the limit, not raise it.` : 'Use an amount above 0.'}
+          </p>
+        )}
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <caption className="sr-only">Token usage per answer</caption>
+          <caption className="sr-only">Model calls</caption>
           <thead className="border-y border-border bg-muted/50 text-left text-xs text-muted-foreground">
             <tr>
-              <th className="px-5 py-2 font-medium">Answer</th>
+              <th className="px-5 py-2 font-medium">Time</th>
+              <th className="px-3 py-2 font-medium">Purpose</th>
               <th className="px-3 py-2 font-medium">Model</th>
-              <th className="px-3 py-2 font-medium">Tools</th>
               <th className="px-3 py-2 text-right font-medium">In</th>
               <th className="px-3 py-2 text-right font-medium">Out</th>
-              <th className="px-5 py-2 text-right font-medium">Est. cost</th>
+              <th className="px-3 py-2 text-right font-medium">Latency</th>
+              <th className="px-3 py-2 font-medium">Status</th>
+              <th className="px-5 py-2 text-right font-medium">Cost</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {items.map((u) => (
-              <tr key={u.message_id}>
-                <td className="max-w-[220px] truncate px-5 py-2.5">{u.question}</td>
-                <td className="px-3 py-2.5 font-mono text-xs">{u.model ?? '—'}</td>
-                <td className="px-3 py-2.5 text-xs text-muted-foreground">{u.tools.join(', ') || '—'}</td>
-                <td className="px-3 py-2.5 text-right font-mono tabular-nums">{u.tokens_in?.toLocaleString() ?? '—'}</td>
-                <td className="px-3 py-2.5 text-right font-mono tabular-nums">{u.tokens_out?.toLocaleString() ?? '—'}</td>
-                <td className="px-5 py-2.5 text-right font-mono tabular-nums">{formatCost(u.cost_usd)}</td>
+              <tr key={u.id}>
+                <td className="whitespace-nowrap px-5 py-2.5 text-xs text-muted-foreground">{time(u.created_at)}</td>
+                <td className="px-3 py-2.5">{PURPOSES[u.purpose] ?? u.purpose}</td>
+                <td className="px-3 py-2.5 font-mono text-xs">{u.model || '—'}</td>
+                <td className="px-3 py-2.5 text-right font-mono tabular-nums">{u.tokens_in.toLocaleString()}</td>
+                <td className="px-3 py-2.5 text-right font-mono tabular-nums">{u.tokens_out.toLocaleString()}</td>
+                <td className="px-3 py-2.5 text-right font-mono tabular-nums">{(u.latency_ms / 1000).toFixed(1)} s</td>
+                <td className={cn('px-3 py-2.5 text-xs', u.status === 'failed' && 'text-destructive')}>{u.status}</td>
+                <td className="px-5 py-2.5 text-right font-mono tabular-nums" title={u.cost_estimated ? 'Estimated from the list price: OpenRouter sent no cost' : undefined}>
+                  {u.cost_estimated && '≈ '}
+                  {formatCost(u.cost_usd)}
+                </td>
               </tr>
             ))}
             {usage && items.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-5 py-6 text-center text-muted-foreground">
-                  No answers yet. Ask Jimmy something and its cost shows here.
+                <td colSpan={8} className="px-5 py-6 text-center text-muted-foreground">
+                  No Model calls yet. Ask Jimmy something and each call shows here.
                 </td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
-      <p className="px-5 py-3 text-xs text-muted-foreground">Costs are estimates from token counts and the model’s list price.</p>
+      <p className="px-5 py-3 text-xs text-muted-foreground">Costs are OpenRouter’s own figures. A call marked ≈ is tokens times the model’s list price. Failed calls are listed too.</p>
     </section>
   )
 }

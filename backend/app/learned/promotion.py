@@ -23,6 +23,7 @@ from app.guardrails.classify import openrouter_model, scan_passages
 from app.jobs.service import finish_job, start_job
 from app.learned.models import LearnedMaterial
 from app.learned.schemas import PromotionReply
+from app.ledger.scope import call_scope
 from app.structured import ask
 
 log = logging.getLogger(__name__)
@@ -82,7 +83,7 @@ def gate(decision: Decision, *, injected: bool, duplicate: bool) -> str | None:
 
 
 def decide(finding: Citation, space_name: str, model=None) -> Decision:
-    model = model or openrouter_model(get_settings().background_model)
+    model = model or openrouter_model(get_settings().background_model, "promotion")
     if model is None:
         return Decision(False, "no model is configured", False, False, False)
     text = (
@@ -91,7 +92,13 @@ def decide(finding: Citation, space_name: str, model=None) -> Decision:
     )
     # A reply that cannot be used raises `ReplyUnusable`: the Finding is not saved and the
     # Job ends as failed (see `promote_finding`).
-    reply = ask(model, PromotionReply, DECISION_POLICY.format(space=space_name), text)
+    reply = ask(
+        model,
+        PromotionReply,
+        DECISION_POLICY.format(space=space_name),
+        text,
+        purpose="promotion",
+    )
     return parse_decision(reply)
 
 
@@ -199,7 +206,8 @@ def promote_in_background(
         return
 
     def work():
-        for finding in findings:
-            promote_finding(space_id, space_name, finding)
+        with call_scope(space_id):
+            for finding in findings:
+                promote_finding(space_id, space_name, finding)
 
     threading.Thread(target=work, name="promotion", daemon=True).start()

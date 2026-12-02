@@ -150,7 +150,9 @@ def _write(model, system: str, text: str, qtype: str) -> dict:
     """The model's question as a dict; an unusable reply is a `BadQuestion`."""
     try:
         # One attempt: `generate_question` tries twice, and a bad question counts as one.
-        return ask(model, _REPLY[qtype], system, text, attempts=1).model_dump()
+        return ask(
+            model, _REPLY[qtype], system, text, attempts=1, purpose="question"
+        ).model_dump()
     except ReplyUnusable as exc:
         raise BadQuestion(str(exc)) from exc
 
@@ -264,7 +266,7 @@ def grade_essay(
         f"Student's essay: {answer[:MAX_ESSAY_CHARS]}"
     )
     try:
-        reply = ask(model, EssayGradeReply, _ESSAY_GRADER, text)
+        reply = ask(model, EssayGradeReply, _ESSAY_GRADER, text, purpose="grader")
     except ReplyUnusable:
         log.warning("The grader gave no usable reply", exc_info=True)
         return Grade(0.0, 0.0, "", None, readable=False)
@@ -285,7 +287,7 @@ def grade_short_answer(
         f"Student's answer: {answer[:MAX_ANSWER_CHARS]}"
     )
     try:
-        reply = ask(model, ShortGradeReply, _GRADER, text)
+        reply = ask(model, ShortGradeReply, _GRADER, text, purpose="grader")
     except ReplyUnusable:
         log.warning("The grader gave no usable reply", exc_info=True)
         return Grade(0.0, 0.0, "", readable=False)

@@ -15,11 +15,12 @@ from langchain_openai import ChatOpenAI
 from app.config import get_settings
 from app.guardrails.known import known_injection
 from app.guardrails.schemas import InputReply, ScanReply
+from app.ledger.clients import chat_model
+from app.ledger.service import DailyLimitReached
 from app.structured import ask
 
 log = logging.getLogger(__name__)
 
-OPENROUTER_BASE = "https://openrouter.ai/api/v1"
 MAX_INPUT_CHARS = 4000
 MAX_PASSAGE_CHARS = 1500
 
@@ -70,20 +71,19 @@ class ScanUnavailable(Exception):
     """The injection scan could not run, so its passages cannot be trusted."""
 
 
-def make_guard_model() -> ChatOpenAI | None:
+def make_guard_model(purpose: str = "guard") -> ChatOpenAI | None:
     settings = get_settings()
-    return openrouter_model(settings.guard_model or settings.background_model)
+    return openrouter_model(settings.guard_model or settings.background_model, purpose)
 
 
-def openrouter_model(name: str) -> ChatOpenAI | None:
+def openrouter_model(name: str, purpose: str) -> ChatOpenAI | None:
     """A cheap, deterministic classifier model, or None when it cannot be reached."""
     settings = get_settings()
     if not name or not settings.openrouter_api_key:
         return None
-    return ChatOpenAI(
-        model=name,
-        base_url=OPENROUTER_BASE,
-        api_key=settings.openrouter_api_key,
+    return chat_model(
+        purpose,
+        name,
         temperature=0,
         timeout=15,
         max_retries=1,
@@ -103,7 +103,11 @@ def check_input(
         space=space_name, course=f" ({course})" if course else ""
     )
     try:
-        reply = ask(model, InputReply, policy, message[:MAX_INPUT_CHARS])
+        reply = ask(
+            model, InputReply, policy, message[:MAX_INPUT_CHARS], purpose="guard"
+        )
+    except DailyLimitReached:
+        raise
     except Exception:
         log.warning("Input guard unavailable; holding the message back", exc_info=True)
         return InputVerdict(UNAVAILABLE)
@@ -117,14 +121,16 @@ def scan_passages(texts: list[str], model=None) -> set[int]:
     treat every passage as unchecked and not use it."""
     flagged = {i for i, t in enumerate(texts) if known_injection(t)}
     rest = [i for i in range(len(texts)) if i not in flagged]
-    model = model or make_guard_model()
+    model = model or make_guard_model("scan")
     if not rest or model is None:
         return flagged
     listing = "\n\n".join(
         f"[{n}] {texts[i][:MAX_PASSAGE_CHARS]}" for n, i in enumerate(rest, 1)
     )
     try:
-        reply = ask(model, ScanReply, SCAN_POLICY, listing)
+        reply = ask(model, ScanReply, SCAN_POLICY, listing, purpose="scan")
+    except DailyLimitReached:
+        raise
     except Exception as exc:
         log.warning(
             "Injection scan unavailable; withholding the passages", exc_info=True

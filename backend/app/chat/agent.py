@@ -29,10 +29,10 @@ from app.chat.tools import (
 from app.config import get_settings
 from app.conflicts.tool import make_compare_sources
 from app.flashcards.tool import make_save_flashcards
+from app.ledger.clients import chat_model
 from app.settings.openrouter import supports_temperature
 from app.settings.service import TutorSettings
 
-OPENROUTER_BASE = "https://openrouter.ai/api/v1"
 CITATION_RETRIES = 1
 _FIX_MARKER = "[citation check]"
 
@@ -54,14 +54,7 @@ def make_model(tutor: TutorSettings | None = None) -> ChatOpenAI:
         # A model that ignores temperature is not sent one.
         if supports_temperature(name) is not False:
             options["temperature"] = tutor.temperature
-    return ChatOpenAI(
-        model=name,
-        **options,
-        base_url=OPENROUTER_BASE,
-        api_key=settings.openrouter_api_key,
-        streaming=True,
-        stream_usage=True,
-    )
+    return chat_model("tutor", name, **options, streaming=True, stream_usage=True)
 
 
 def doom_loop_stop() -> AgentMiddleware:

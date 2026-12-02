@@ -5,9 +5,10 @@ from functools import lru_cache
 from langchain_openai import ChatOpenAI
 from sqlalchemy.orm import Session
 
-from app.chat.agent import OPENROUTER_BASE, ModelNotConfigured
+from app.chat.agent import ModelNotConfigured
 from app.config import get_settings
 from app.db import engine
+from app.ledger.clients import chat_model
 from app.study.graph import build_study_graph
 from app.study.sources import find_passage
 
@@ -20,14 +21,7 @@ def make_study_model(name: str) -> ChatOpenAI:
         raise ModelNotConfigured("TUTOR_MODEL is not set.")
     if not settings.openrouter_api_key:
         raise ModelNotConfigured("OPENROUTER_API_KEY is not set.")
-    return ChatOpenAI(
-        model=name,
-        base_url=OPENROUTER_BASE,
-        api_key=settings.openrouter_api_key,
-        temperature=0.4,
-        timeout=TIMEOUT,
-        max_retries=1,
-    )
+    return chat_model("question", name, temperature=0.4, timeout=TIMEOUT, max_retries=1)
 
 
 @lru_cache

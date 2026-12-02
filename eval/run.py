@@ -41,8 +41,8 @@ def main(argv: list[str] | None = None) -> int:
     # The judge is a different model family from the Tutor and the writer, so it does
     # not favour their wording.
     judge_name = os.environ.get("EVAL_JUDGE_MODEL") or JUDGE_MODEL
-    judge_model = openrouter_model(judge_name)
-    writer = openrouter_model(settings.background_model)
+    judge_model = openrouter_model(judge_name, "grader")
+    writer = openrouter_model(settings.background_model, "question")
     if writer is None:
         print("BACKGROUND_MODEL must be set.", file=sys.stderr)
         return 2

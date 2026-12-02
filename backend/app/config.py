@@ -44,6 +44,12 @@ class Settings(BaseSettings):
     embedding_model: str = "openai/text-embedding-3-small"
     embedding_dimensions: int = 1536
 
+    # Daily limits in US dollars, counted from the model-call ledger from midnight UTC
+    # (ADR 0006). The first is each Student's (they may lower theirs, not raise it), the
+    # second is the whole app's. 0 means no limit.
+    daily_limit_usd: float = 1.0
+    global_daily_limit_usd: float = 20.0
+
     # A written answer goes to the Student as a Dispute when the grader's confidence is
     # under the first value, or the score is within the second of the pass line.
     dispute_confidence_threshold: float = 0.7

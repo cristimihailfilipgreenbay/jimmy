@@ -26,6 +26,11 @@ class SettingsOut(BaseModel):
     embedding_model: str
     embedding_dimensions: int
     embedding_locked: bool
+    # The Student's Daily limit in dollars (0: no limit), the most it can be set to, and
+    # what they have spent today.
+    daily_limit_usd: float
+    max_daily_limit_usd: float
+    spent_today_usd: float
 
 
 class SettingsIn(BaseModel):
@@ -37,6 +42,8 @@ class SettingsIn(BaseModel):
     # Tool name -> on or off.
     tools: dict[str, bool] | None = None
     show_usage: bool | None = None
+    # Lower than the environment's limit; `422 limit_too_high` otherwise.
+    daily_limit_usd: Annotated[float, Field(gt=0)] | None = None
 
 
 class ModelOut(BaseModel):
@@ -51,18 +58,28 @@ class ModelOut(BaseModel):
 
 
 class UsageItem(BaseModel):
-    message_id: str
-    question: str
-    model: str | None
-    tools: list[str]
-    tokens_in: int | None
-    tokens_out: int | None
-    cost_usd: float | None
+    """One Model call from the ledger."""
+
+    id: str
     created_at: datetime
+    purpose: str
+    model: str
+    tokens_in: int
+    tokens_out: int
+    # Dollars; null when OpenRouter sent no cost and the model's price is not known.
+    cost_usd: float | None
+    # True when `cost_usd` is tokens times the list price, not OpenRouter's own figure.
+    cost_estimated: bool
+    latency_ms: int
+    status: str
 
 
 class UsageOut(BaseModel):
-    # Estimated cost of every answer counted, not only the ones listed.
+    # Cost of every call counted, not only the ones listed.
     total_usd: float
-    answers: int
+    calls: int
+    # What the Student has spent since midnight UTC, against the Daily limit (0: none).
+    today_usd: float
+    daily_limit_usd: float
+    resets_at: datetime
     items: list[UsageItem]

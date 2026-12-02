@@ -41,6 +41,7 @@ from app.feedback.models import Feedback
 from app.feedback.service import approved_answer_styles
 from app.guardrails.classify import OFF_TOPIC, check_input
 from app.learned.models import LearnedMaterial
+from app.ledger.scope import call_scope, scoped_events
 from app.pagination import (
     CursorPage,
     CursorQuery,
@@ -265,9 +266,10 @@ def send_message(
     )
     space = session.get(Space, thread.space_id)
     profile = session.get(Profile, student.id)
-    verdict = check_input(
-        body.content, space.name if space else "", profile and profile.course
-    )
+    with call_scope(thread.space_id):
+        verdict = check_input(
+            body.content, space.name if space else "", profile and profile.course
+        )
     if verdict.unavailable:
         # The guard could not check the message, so it is not let through (ADR 0005).
         raise ApiError(
@@ -307,7 +309,7 @@ def send_message(
         tutor=load_tutor_settings(session, student.id),
     )
     return StreamingResponse(
-        _sse(events),
+        _sse(scoped_events(events, thread.space_id)),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
@@ -384,7 +386,7 @@ def resume_chat(
         **flags,
     )
     return StreamingResponse(
-        _sse(events),
+        _sse(scoped_events(events, thread.space_id)),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

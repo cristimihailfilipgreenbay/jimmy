@@ -180,7 +180,12 @@ export function DeveloperPage() {
           </div>
         </section>
       </div>
-      <UsageTable studentId={student.id} showUsage={settings?.show_usage ?? true} disabled={!settings} onShowUsage={(show_usage) => update.mutate({ show_usage })} />
+      <UsageTable
+        studentId={student.id}
+        settings={settings}
+        onShowUsage={(show_usage) => update.mutate({ show_usage })}
+        onDailyLimit={(daily_limit_usd) => update.mutate({ daily_limit_usd })}
+      />
     </main>
   )
 }

@@ -28,7 +28,7 @@ Long lists are paged in one of two ways, by what the list is for:
 { "error": { "code": "scanned_document", "message": "This PDF has no readable text...", "details": {} } }
 ```
 
-`message` is written for the Student. `code` is stable for the frontend. *Proposed codes:* `unauthenticated`, `invalid_credentials`, `email_exists`, `already_onboarded`, `space_not_found`, `file_too_large`, `too_many_pages`, `unsupported_type`, `scanned_document`, `guardrail_blocked`, `guardrail_unavailable`, `off_topic`, `step_limit_reached`, `tool_disabled`, `embedding_model_locked`, `nothing_to_resume`, `upstream_unavailable`.
+`message` is written for the Student. `code` is stable for the frontend. *Proposed codes:* `unauthenticated`, `invalid_credentials`, `email_exists`, `already_onboarded`, `space_not_found`, `file_too_large`, `too_many_pages`, `unsupported_type`, `scanned_document`, `guardrail_blocked`, `guardrail_unavailable`, `off_topic`, `step_limit_reached`, `daily_limit_reached`, `limit_too_high`, `tool_disabled`, `embedding_model_locked`, `nothing_to_resume`, `upstream_unavailable`.
 
 ## 2. Resources
 
@@ -157,10 +157,10 @@ A pending Dispute is answered with `POST /threads/{session.thread_id}/resume` (`
 ### Settings, usage, events
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/settings` | The Student's Tutor settings with the defaults filled in: `tutor_model` (their choice, else `TUTOR_MODEL`), `temperature` (default 0.3), `max_tokens` (default 2048), `tools` (a list of `{name, label, description, enabled}`), `show_usage`, and the embedding model (`embedding_model`, `embedding_dimensions`, `embedding_locked`) |
-| PUT | `/settings` | Change what is sent: `tutor_model` (one of the models in `GET /settings/models`, or the environment's; empty goes back to the default; `422 unknown_model` otherwise), `temperature` (0 to 1), `max_tokens` (128 to 8192), `tools` (name to on or off), `show_usage`. `422 unknown_tool` for a tool that cannot be switched (`search_notes` is always on). The embedding model is set in the environment and is not changed here: it is locked once Notes exist, because changing it means embedding them again |
+| GET | `/settings` | The Student's Tutor settings with the defaults filled in: `tutor_model` (their choice, else `TUTOR_MODEL`), `temperature` (default 0.3), `max_tokens` (default 2048), `tools` (a list of `{name, label, description, enabled}`), `show_usage`, and the embedding model (`embedding_model`, `embedding_dimensions`, `embedding_locked`), and the Daily limit: `daily_limit_usd` (the one in force, 0 for none), `max_daily_limit_usd` (the environment's) and `spent_today_usd` |
+| PUT | `/settings` | Change what is sent: `tutor_model` (one of the models in `GET /settings/models`, or the environment's; empty goes back to the default; `422 unknown_model` otherwise), `temperature` (0 to 1), `max_tokens` (128 to 8192), `tools` (name to on or off), `show_usage`, `daily_limit_usd` (above 0 and no higher than the environment's `DAILY_LIMIT_USD`: a Student can lower their limit, not raise it; `422 limit_too_high`). `422 unknown_tool` for a tool that cannot be switched (`search_notes` is always on). The embedding model is set in the environment and is not changed here: it is locked once Notes exist, because changing it means embedding them again |
 | GET | `/settings/models` | The three models Jimmy offers (a list in `app/settings/service.py`), each with `id`, `name`, `description`, OpenRouter's list prices in dollars per token (`prompt`, `completion`) and `supports_temperature` (from OpenRouter's `supported_parameters`). OpenRouter's data is kept for an hour; if it cannot be reached the list still comes, with those three fields null |
-| GET | `/usage` | Tokens and estimated cost of the Student's answers, newest first (`limit`, up to 100, default 20; optional `space_id` and `since`): `{total_usd, answers, items}`, each item with the question, `model`, `tools`, `tokens_in`, `tokens_out` and `cost_usd` |
+| GET | `/usage` | The Student's Model calls from the ledger, newest first (`limit`, up to 100, default 20; optional `space_id` and `since`): `{total_usd, calls, today_usd, daily_limit_usd, resets_at, items}`, each item with `id`, `created_at`, `purpose`, `model`, `tokens_in`, `tokens_out`, `cost_usd` (OpenRouter's own figure; null when unknown), `cost_estimated`, `latency_ms` and `status` (ok, failed, retried). `daily_limit_usd` 0 means no limit; `resets_at` is the next midnight UTC |
 | GET | `/spaces/{space_id}/events` | Event stream for background work (Promotion toasts, ingestion progress) |
 
 ## 3. Streaming
@@ -215,6 +215,7 @@ Deleting Notes or a Study Space, approving Learned Material and approving a Prof
 - **Temperature:** a model that does not list `temperature` as a supported parameter (GPT and Claude at the time of writing) is not sent one, and the Developer screen switches the slider off for it.
 - **Cost:** an answer's `cost_usd` is its tokens times the model's OpenRouter list price, and is null when the price is unknown. The `cost` event and `GET /threads/{id}/messages` carry it.
 - **Background work:** Promotion never blocks a response. It is reported afterwards through `job` events and is visible in Learned Material.
+- **Daily limit (ADR 0006):** every Model call checks the Student's spend since midnight UTC against their Daily limit, and the whole app's against `GLOBAL_DAILY_LIMIT_USD`, before it starts. A request that cannot go on returns `429 daily_limit_reached` ("Daily limit reached, resets at midnight UTC."); in a chat stream the same code arrives as an `error` event; an upload's indexing marks the document failed with that message. One call can overshoot the limit by its own cost.
 - **Upstream failures:** OpenRouter, Tavily, Wikipedia or LangSmith failing returns `502 upstream_unavailable` where the request cannot proceed. A failed search tool inside an agent run does not fail the whole run; the agent is told the tool failed and carries on.
 
 ## 6. Open items

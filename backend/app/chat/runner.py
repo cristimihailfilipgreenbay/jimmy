@@ -19,6 +19,7 @@ from app.chat.models import Message
 from app.chat.tools import RunSources
 from app.db import engine
 from app.learned.promotion import promote_in_background
+from app.ledger.service import DailyLimitReached
 from app.settings.openrouter import prices_for
 from app.settings.service import TutorSettings
 
@@ -307,6 +308,9 @@ def _stream(
             if chunk.text:
                 text += chunk.text
                 yield Event("token", {"text": chunk.text})
+    except DailyLimitReached as exc:
+        yield Event("error", {"code": exc.code, "message": exc.message})
+        return
     except (StepLimitReached, ModelCallLimitExceededError):
         yield Event(
             "error",

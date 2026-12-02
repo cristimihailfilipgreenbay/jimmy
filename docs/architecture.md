@@ -35,7 +35,7 @@ flowchart LR
 
 **Assumptions to confirm** (not discussed explicitly): the backend container runs `alembic upgrade head` on start; seeding demo data is a separate command; the frontend container runs the Vite dev server with a bind mount for hot reload.
 
-Configuration comes from `.env`: OpenRouter key, Tavily key, LangSmith key and endpoint, the three model ids, database URL, and the grading and guardrail thresholds.
+Configuration comes from `.env`: OpenRouter key, Tavily key, LangSmith key and endpoint, the three model ids, database URL, the model timeout and retry count, and the grading and guardrail thresholds.
 
 ## 4. Agent architecture: three LangGraph pieces
 

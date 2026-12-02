@@ -5,7 +5,7 @@ What is built, by issue. Everything else is planned in the open issues; each iss
 ## Built
 
 - **Foundation (#1 to #4, #22, #23, #28):** `docker-compose.yml`, `.env.example`, a FastAPI backend with `/health`, Alembic, sign-up and sign-in (email and password, JWT cookie), Study Spaces (create, list, delete), a five-step onboarding page (the app is closed until `onboarded` is true), the React shell and theme.
-- **Notes and retrieval:** Notes upload (PDF, Markdown, text; scanned, oversized and unsupported files rejected) that chunks, embeds through OpenRouter and stores chunks with `space_id`; the single retrieval function `app/chunks/retrieval.py`.
+- **Notes and retrieval:** Notes upload (PDF, Markdown, text; scanned, oversized and unsupported files rejected) that chunks, embeds through OpenRouter and stores chunks with `space_id`; the single retrieval function `app/chunks/retrieval.py`, which runs vector and full-text search and merges them with Reciprocal Rank Fusion (ADR 0007). PDFs and Library chapters are parsed with PyMuPDF4LLM, so headings reach Citations.
 - **Tutor chat (`app/chat/`):** `create_agent` with `search_notes`, `search_library`, `search_learned_material`, `search_wikipedia`, `search_web`, `compare_sources` and `save_flashcards`; Citation check, step cap and doom-loop stop; SSE over `/threads/{id}/messages`; chat history, new chat, rename and delete.
 - **Subject Library (#6):** `app/library/`, the seed command, a per-Space switch.
 - **Guardrails (#8):** `app/guardrails/`, input guard, off-topic redirect, injection scan of Notes and web text (ADR 0003).

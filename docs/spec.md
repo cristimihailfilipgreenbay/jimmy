@@ -140,7 +140,7 @@ Jimmy is a study tutor organised around **Study Spaces**, one per subject. The s
 - Exactly one retrieval function queries chunks, and it requires the Study Space identity.
 - Embeddings come from OpenRouter (default OpenAI small embeddings), and the embedding model is locked once chunks exist.
 - Learned Material never feeds assessments until approved. See ADR 0002.
-- Page-aware chunking; vector search only in v1.
+- Page-aware chunking. Search is hybrid: vector and full-text, merged with Reciprocal Rank Fusion (ADR 0007). PDFs are read with PyMuPDF4LLM so chapter headings become a Citation's section.
 
 **Rules**
 - Weak Topic: weak after two wrong answers in the last five; not weak after three correct in a row.

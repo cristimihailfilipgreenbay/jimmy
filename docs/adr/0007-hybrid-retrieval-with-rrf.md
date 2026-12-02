@@ -11,3 +11,12 @@ Decision:
 Considered: a re-ranker model (extra cost per query); keyword search alone (loses paraphrased questions).
 
 Consequences: a migration and a Library re-seed. Full-text uses one language configuration, so non-English Notes match keywords less well than vectors do, and RRF still falls back on the vector list.
+
+## Result (2026-12-02)
+
+Built as decided, with two details found while measuring:
+
+- The full-text query takes the question's content words with AND (`websearch_to_tsquery`). OR-ing them let weak passages into the top results and dropped context precision from 82% to 74%; with AND it is back at 82% and recall is 94% (17 questions, `eval/report.md`). A multi-word question that no passage matches in full simply falls back to the vector order.
+- A passage the full-text search found is kept by the relevance filter whatever its distance (`Hit.keyword`), because a rare textbook term can sit far from the question's vector.
+
+q09 ("What is chemiosmosis?"): retrieval now returns the "Chemiosmosis" section of the chapter (pp. 220–221) first, with the heading as the Citation's section. Its Ragas score did **not** improve in the full run (precision 67% to 50%, recall 0% to 0%). The Tutor sometimes stops after the Notes search, whose weak hits it accepts, and never reads the Library passage; that is the Tutor's search order, not retrieval, and is left for later.

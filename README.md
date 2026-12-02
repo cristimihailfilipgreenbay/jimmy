@@ -148,7 +148,7 @@ The same checks run in GitHub Actions on every pull request.
 ## Improvement ideas
 
 - Spaced-repetition scheduling for Flashcards, with a stored rating and a due time per card.
-- Hybrid keyword plus vector search, and a re-ranker for the passages.
+- A re-ranker model for the passages.
 - OCR for scanned Notes.
 - A dedicated safety model for the guards when the workspace allows one (set `GUARD_MODEL`).
 - Grow the golden set (injection and off-topic cases) and run the evaluation in CI on a schedule.

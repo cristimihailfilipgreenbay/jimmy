@@ -37,7 +37,7 @@ Postgres schema, conventions and migrations. See [architecture.md](./architectur
 | `library_packs` | Available Subject Library packs | `id`, `slug`, `title`, `author`, `license`, `source_url`, `subject` |
 | `documents` | Notes and library documents in a Space | `id`, `space_id`, `kind` (notes, library), `pack_id` (FK to `library_packs`; null for Notes), `title`, `author`, `filename`, `mime_type`, `size_bytes`, `page_count`, `status`, `rejection_reason`, `thread_id` (the ingestion run, a `threads` row), `enabled` |
 | `learned_material` | Web-sourced items promoted into a Space | `id`, `space_id`, `title`, `publisher`, `url`, `excerpt`, `reason`, `status` (unreviewed, approved), `fetched_at`, `created_at`, `approved_at` |
-| `chunks` | Searchable passages with vectors | `id`, `space_id`, `source_type` (notes, library, learned), `document_id`, `learned_material_id`, `chunk_index`, `text`, `page_start`, `page_end`, `section`, `topic_id`, `embedding`, `embedding_model`, `embedding_dimensions`, `token_count` |
+| `chunks` | Searchable passages with vectors | `id`, `space_id`, `source_type` (notes, library, learned), `document_id`, `learned_material_id`, `chunk_index`, `text`, `page_start`, `page_end`, `section`, `topic_id`, `embedding`, `embedding_model`, `embedding_dimensions`, `token_count`, `tsv` (full-text, generated from `text`) |
 | `topics` | Topics in a Space | `id`, `space_id`, `name`, `status` (proposed, approved), `merged_into_id`. Unique on (`space_id`, lower(`name`)) among Topics that are not merged |
 
 **Library chunks live in the Space.** Attaching a Subject Library pack ingests its chapters as `documents` of kind `library` with that Space's `space_id`, so the one retrieval function and the isolation rule apply unchanged. The cost is storing a pack's embeddings once per Space, which is small for two or three chapters per subject. Switching the library off sets `enabled` to false on those documents and retrieval skips them. *(proposed)*
@@ -104,6 +104,7 @@ Every table under `spaces` cascades on delete.
 ## 5. Indexes
 
 - **Vector search:** an approximate nearest-neighbour index (HNSW, cosine distance) on `chunks.embedding`. Searches always filter on `space_id` and on `source_type` and `enabled`/approval state, and filtered approximate search can return fewer results than asked for. pgvector offers settings for this (iterative index scans in recent versions); to be verified against the installed version when the first slice is built.
+- **Full-text search:** `chunks.tsv` is a generated `tsvector` of `text` (`english` configuration) with a GIN index (migration 0030). The one retrieval function ranks it with `ts_rank_cd` next to the vector query and merges the two lists with Reciprocal Rank Fusion (ADR 0007).
 - **Filter columns:** a regular index on `chunks` (`space_id`, `source_type`) and on `chunks.topic_id`.
 - **Lookups:** indexes on the foreign keys that are listed by parent: `documents.space_id`, `topics.space_id`, `threads.space_id`, `messages.thread_id`, `quiz_attempts.question_id`, `flashcards.space_id`.
 - **Rule queries:** `quiz_attempts` ordered by time per Topic, for the last-five and consecutive-correct rules.

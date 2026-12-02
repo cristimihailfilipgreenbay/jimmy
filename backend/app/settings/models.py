@@ -23,3 +23,6 @@ class Settings(Base):
     show_usage: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default="true"
     )
+    # The Student's own Daily limit in dollars. It can only be lower than DAILY_LIMIT_USD;
+    # null means the environment's.
+    daily_limit_usd: Mapped[float | None] = mapped_column(Float)

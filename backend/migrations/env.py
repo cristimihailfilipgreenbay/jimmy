@@ -10,6 +10,7 @@ from app.feedback import models as _feedback_models  # noqa: F401
 from app.flashcards import models as _flashcards_models  # noqa: F401
 from app.jobs import models as _jobs_models  # noqa: F401
 from app.learned import models as _learned_models  # noqa: F401
+from app.ledger import models as _ledger_models  # noqa: F401
 from app.library import models as _library_models  # noqa: F401
 from app.profile import models as _profile_models  # noqa: F401
 from app.settings import models as _settings_models  # noqa: F401

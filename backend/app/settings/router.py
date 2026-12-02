@@ -1,14 +1,15 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Query
 from sqlalchemy import func, select
 
-from app.chat.models import Message, Thread
 from app.config import get_settings
 from app.db import SessionDep
 from app.documents.models import Document
 from app.errors import ApiError
+from app.ledger.models import ModelCall
+from app.ledger.service import day_start, spent_since, student_limit
 from app.settings.models import Settings
 from app.settings.openrouter import ModelListUnavailable, fetch_models
 from app.settings.schemas import (
@@ -24,6 +25,10 @@ from app.spaces.models import Space
 from app.students.dependencies import StudentDep
 
 router = APIRouter(tags=["settings"])
+
+
+def env_limit() -> float:
+    return get_settings().daily_limit_usd
 
 
 def _out(session, student_id: uuid.UUID, row: Settings | None) -> SettingsOut:
@@ -56,6 +61,9 @@ def _out(session, student_id: uuid.UUID, row: Settings | None) -> SettingsOut:
         embedding_model=env.embedding_model,
         embedding_dimensions=env.embedding_dimensions,
         embedding_locked=locked,
+        daily_limit_usd=student_limit(session, student_id),
+        max_daily_limit_usd=env.daily_limit_usd,
+        spent_today_usd=spent_since(session, day_start(), student_id),
     )
 
 
@@ -74,6 +82,12 @@ def update_settings(body: SettingsIn, student: StudentDep, session: SessionDep):
     chosen = (body.tutor_model or "").strip()
     if chosen and chosen not in MODELS and chosen != resolve(None).tutor_model:
         raise ApiError(422, "unknown_model", "Choose one of the models Jimmy offers.")
+    if body.daily_limit_usd is not None and 0 < env_limit() < body.daily_limit_usd:
+        raise ApiError(
+            422,
+            "limit_too_high",
+            f"The Daily limit can be at most ${env_limit():.2f}.",
+        )
     row = session.get(Settings, student.id)
     if row is None:
         row = Settings(student_id=student.id, tools={})
@@ -89,6 +103,8 @@ def update_settings(body: SettingsIn, student: StudentDep, session: SessionDep):
         row.tools = {**(row.tools or {}), **body.tools}
     if body.show_usage is not None:
         row.show_usage = body.show_usage
+    if body.daily_limit_usd is not None:
+        row.daily_limit_usd = body.daily_limit_usd
     session.commit()
     return _out(session, student.id, row)
 
@@ -122,49 +138,44 @@ def usage(
     since: datetime | None = None,
     limit: int = Query(20, ge=1, le=100),
 ):
-    """Tokens and estimated cost of the Student's answers, newest first, optionally for
-    one Study Space and from a date on."""
+    """The Student's Model calls from the ledger, newest first, optionally for one Study
+    Space and from a date on, with what they have spent today against the Daily limit."""
     mine = (
-        Space.student_id == student.id,
-        Message.role == "assistant",
-        *([Thread.space_id == space_id] if space_id else []),
-        *([Message.created_at >= since] if since else []),
+        ModelCall.student_id == student.id,
+        *([ModelCall.space_id == space_id] if space_id else []),
+        *([ModelCall.created_at >= since] if since else []),
     )
-    base = (
-        select(Message)
-        .join(Thread, Thread.id == Message.thread_id)
-        .join(Space, Space.id == Thread.space_id)
-        .where(*mine)
-    )
-    total, answers = session.execute(
-        select(func.coalesce(func.sum(Message.cost_usd), 0), func.count())
-        .join(Thread, Thread.id == Message.thread_id)
-        .join(Space, Space.id == Thread.space_id)
-        .where(*mine)
+    total, calls = session.execute(
+        select(func.coalesce(func.sum(ModelCall.cost_usd), 0), func.count()).where(
+            *mine
+        )
     ).one()
-    rows = session.scalars(base.order_by(Message.created_at.desc()).limit(limit)).all()
-    items = []
-    for m in rows:
-        question = session.scalar(
-            select(Message.content)
-            .where(
-                Message.thread_id == m.thread_id,
-                Message.role == "user",
-                Message.created_at <= m.created_at,
-            )
-            .order_by(Message.created_at.desc())
-            .limit(1)
-        )
-        items.append(
+    rows = session.scalars(
+        select(ModelCall)
+        .where(*mine)
+        .order_by(ModelCall.created_at.desc())
+        .limit(limit)
+    )
+    start = day_start()
+    return UsageOut(
+        total_usd=float(total),
+        calls=calls,
+        today_usd=spent_since(session, start, student.id),
+        daily_limit_usd=student_limit(session, student.id),
+        resets_at=start + timedelta(days=1),
+        items=[
             UsageItem(
-                message_id=str(m.id),
-                question=question or "",
-                model=m.model,
-                tools=m.tools or [],
-                tokens_in=m.tokens_in,
-                tokens_out=m.tokens_out,
-                cost_usd=float(m.cost_usd) if m.cost_usd is not None else None,
-                created_at=m.created_at,
+                id=str(c.id),
+                created_at=c.created_at,
+                purpose=c.purpose,
+                model=c.model,
+                tokens_in=c.tokens_in,
+                tokens_out=c.tokens_out,
+                cost_usd=float(c.cost_usd) if c.cost_usd is not None else None,
+                cost_estimated=c.cost_estimated,
+                latency_ms=c.latency_ms,
+                status=c.status,
             )
-        )
-    return UsageOut(total_usd=float(total), answers=answers, items=items)
+            for c in rows
+        ],
+    )

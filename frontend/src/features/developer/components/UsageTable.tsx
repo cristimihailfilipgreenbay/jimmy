@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
-import { Switch } from '@/components/ui/switch'
 import { cardClass } from '@/lib/styles'
 import { cn } from '@/lib/utils'
 import { useUsage } from '../queries/useDeveloper'
@@ -27,12 +26,10 @@ const time = (iso: string) => new Date(iso).toLocaleString([], { month: 'short',
 export function UsageTable({
   studentId,
   settings,
-  onShowUsage,
   onDailyLimit,
 }: {
   studentId: string
   settings: DeveloperSettings | undefined
-  onShowUsage: (show: boolean) => void
   onDailyLimit: (usd: number) => void
 }) {
   const { data: usage } = useUsage(studentId)
@@ -59,10 +56,6 @@ export function UsageTable({
             Last {items.length} of {usage?.calls ?? 0} calls · total {formatCost(usage?.total_usd ?? 0)}
           </p>
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          Show under each answer
-          <Switch checked={settings?.show_usage ?? true} disabled={!settings} onCheckedChange={onShowUsage} aria-label="Show usage under each answer" />
-        </label>
       </div>
       <div className="flex flex-wrap items-end gap-x-6 gap-y-2 border-t border-border px-5 py-3">
         <div>

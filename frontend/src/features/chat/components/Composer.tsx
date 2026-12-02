@@ -74,7 +74,7 @@ export function Composer({ spaceName, busy, empty, onSend, onStop }: { spaceName
         )}
       </form>
       <p className="mt-1.5 hidden text-center text-[11px] text-muted-foreground md:block">
-        Enter to send · Shift+Enter for a new line · every statement shows its source
+        Enter to send · Shift+Enter for a new line · /compact summarises earlier messages · every statement shows its source
       </p>
     </div>
   )

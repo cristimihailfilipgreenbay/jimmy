@@ -1,29 +1,26 @@
-import { List, MoreHorizontal, Plus } from 'lucide-react'
+import { List, MoreHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
-// Above the messages: which chat is open, how long it is, and its menu and New chat. On a
-// phone it also holds the button that opens the list of chats, and it stays under the app bar.
+// Above the messages: which chat is open, how long it is, and its menu. It stays under the app
+// bar while the messages scroll. On a phone it also holds the button that opens the list of
+// chats, which is where a new chat is started.
 export function ChatHeader({
   title,
   subtitle,
   chatCount,
   canOpenMenu,
-  newDisabled,
   onChats,
   onMenu,
-  onNew,
 }: {
   title: string
   subtitle: string
   chatCount: number
   canOpenMenu: boolean
-  newDisabled: boolean
   onChats: () => void
   onMenu: (x: number, y: number, returnTo: HTMLElement) => void
-  onNew: () => void
 }) {
   return (
-    <div className="sticky top-14 z-20 -mx-4 flex items-center gap-2 border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur md:static md:mx-0 md:bg-transparent md:px-0 md:backdrop-blur-0">
+    <div className="sticky top-14 z-20 -mx-4 flex items-center gap-2 border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur">
       <Button variant="outline" size="sm" className="lg:hidden" aria-haspopup="dialog" onClick={onChats}>
         <List /> Chats
         <span className="rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{chatCount}</span>
@@ -46,10 +43,6 @@ export function ChatHeader({
           <MoreHorizontal />
         </Button>
       )}
-      <Button variant="outline" size="sm" disabled={newDisabled} aria-label="New chat" onClick={onNew}>
-        <Plus />
-        <span className="hidden sm:inline">New chat</span>
-      </Button>
     </div>
   )
 }

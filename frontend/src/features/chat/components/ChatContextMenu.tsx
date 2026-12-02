@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
-import { Pencil, Trash2 } from 'lucide-react'
+import { Pencil, ScrollText, Trash2 } from 'lucide-react'
 import { MenuSurface } from '@/components/MenuSurface'
 import { cn } from '@/lib/utils'
 import type { ThreadItem } from '../schemas/chat'
 
 const WIDTH = 240 // 15rem
 const MARGIN = 8
-const ESTIMATED_HEIGHT = 130
+const ESTIMATED_HEIGHT = 170
 
 const itemClass = 'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-muted focus:outline-none focus-visible:bg-muted'
 
@@ -21,7 +21,7 @@ function Item({ icon, children, onClick, destructive }: { icon: ReactNode; child
   )
 }
 
-// A chat's menu: Rename and Delete. It opens at the pointer (right-click) or under a "⋯" button.
+// A chat's menu: Rename, Summarise earlier messages (the open chat) and Delete. It opens at the pointer (right-click) or under a "⋯" button.
 export function ChatContextMenu({
   chat,
   x,
@@ -30,6 +30,7 @@ export function ChatContextMenu({
   onClose,
   onRename,
   onDelete,
+  onCompact,
 }: {
   chat: Pick<ThreadItem, 'title'>
   x: number
@@ -38,6 +39,8 @@ export function ChatContextMenu({
   onClose: () => void
   onRename: () => void
   onDelete: () => void
+  /** Offered for the open chat when it has older messages a summary could replace. */
+  onCompact?: () => void
 }) {
   const box = useRef<HTMLDivElement>(null)
   const openUp = y + ESTIMATED_HEIGHT > innerHeight - MARGIN
@@ -58,6 +61,11 @@ export function ChatContextMenu({
         <Item icon={<Pencil className="size-4" />} onClick={onRename}>
           Rename…
         </Item>
+        {onCompact && (
+          <Item icon={<ScrollText className="size-4" />} onClick={onCompact}>
+            Summarise earlier messages
+          </Item>
+        )}
         <div role="separator" className="my-1 border-t" />
         <Item destructive icon={<Trash2 className="size-4" />} onClick={onDelete}>
           Delete chat…

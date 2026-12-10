@@ -16,3 +16,9 @@ class SignInIn(BaseModel):
     password: str
     # "Keep me signed in on this device".
     remember: bool = True
+
+
+class VerifyEmailIn(BaseModel):
+    # Six digits. Anything else is a wrong code, not a validation error, so it counts
+    # as an attempt like any other guess.
+    code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)]

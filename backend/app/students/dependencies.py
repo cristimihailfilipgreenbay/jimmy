@@ -11,11 +11,14 @@ from app.students.models import Student
 SESSION_COOKIE = "jimmy_session"
 
 
-def current_student(
+def signed_in_student(
     session: SessionDep,
     token: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
 ) -> Student:
-    """The signed-in Student, from the session cookie."""
+    """The Student in the session cookie, verified or not.
+
+    Only the routes a new Student needs before the app opens use this one: who am I,
+    enter the code, ask for another code. Everything else uses `current_student`."""
     student_id = read_token(token, session_secret()) if token else None
     student = session.get(Student, student_id) if student_id else None
     if student is None:
@@ -23,4 +26,14 @@ def current_student(
     return student
 
 
+def current_student(student: Annotated[Student, Depends(signed_in_student)]) -> Student:
+    """The signed-in Student, once their email is verified (ADR 0008)."""
+    if not student.email_verified:
+        raise ApiError(
+            403, "email_not_verified", "Enter the code we emailed you to continue."
+        )
+    return student
+
+
+SignedInStudentDep = Annotated[Student, Depends(signed_in_student)]
 StudentDep = Annotated[Student, Depends(current_student)]

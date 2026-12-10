@@ -153,6 +153,28 @@ def weak_topics_section(rows: list[dict]) -> list[str]:
     return lines
 
 
+def web_section(rows: list[dict]) -> list[str]:
+    lines = [
+        "",
+        "## Web questions, repeated",
+        "",
+        (
+            "Each web question asked several times: the mean of each Ragas score and how far "
+            "the runs spread (standard deviation, in points). One run says little, because how "
+            "many extra searches the Tutor makes changes from run to run."
+        ),
+        "",
+        "| Question | Score | Mean | Spread | Each run |",
+        "|---|---|---|---|---|",
+    ]
+    for r in rows:
+        runs = " ".join(f"{v * 100:.0f}" for v in r["runs"])
+        lines.append(
+            f"| {r['id']} | {r['metric']} | {pct(r['mean'])} | {r['spread'] * 100:.0f} | {runs} |"
+        )
+    return lines
+
+
 def render(
     scores: list[Score],
     answers: list[Answer],
@@ -164,6 +186,7 @@ def render(
     grading: list[dict] | None = None,
     flashcards: list[dict] | None = None,
     weak_topics: list[dict] | None = None,
+    web: list[dict] | None = None,
 ) -> str:
     baseline = baseline or {}
     when = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
@@ -245,4 +268,6 @@ def render(
         lines += flashcards_section(flashcards)
     if weak_topics:
         lines += weak_topics_section(weak_topics)
+    if web:
+        lines += web_section(web)
     return "\n".join(lines) + "\n"

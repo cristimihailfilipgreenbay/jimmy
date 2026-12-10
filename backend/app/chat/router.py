@@ -17,6 +17,7 @@ from app.chat.compaction import (
     context_for,
     model_history,
 )
+from app.chat.coverage import space_coverage
 from app.chat.dependencies import ThreadDep
 from app.chat.events import stream_event
 from app.chat.models import Message, Thread
@@ -351,6 +352,7 @@ def send_message(
         turn_id=question.id,
         preferences=_preferences(session, student.id, profile),
         tutor=tutor,
+        coverage=space_coverage(session, thread.space_id),
     )
     return StreamingResponse(
         _sse(scoped_events(events, thread.space_id)),
@@ -403,6 +405,7 @@ def resume_chat(
         "learned": _has_learned(session, thread.space_id),
         "preferences": _preferences(session, student.id, profile),
         "tutor": load_tutor_settings(session, student.id),
+        "coverage": space_coverage(session, thread.space_id),
     }
     checkpointer = get_checkpointer()
     try:

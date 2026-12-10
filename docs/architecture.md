@@ -117,6 +117,8 @@ Tables: `spaces`, `documents`, `chunks` (with `space_id`, `source_type` in notes
 
 Isolation: every chunk carries `space_id`, and one retrieval function that requires `space_id` is the only code that queries chunks (ADR 0001). Deleting a Study Space cascades to everything it owns.
 
+**What the Tutor is told about the Space (ADR 0007).** When Wikipedia or web search is on, the prompt lists the Space's approved Topics and Subject Library chapters and says a question plainly about something else goes straight to the web (`app/chat/coverage.py`). The caller builds that text and passes it in, so the agent itself never reads the database.
+
 **Retrieval (ADR 0007).** A search embeds the question and runs two queries inside the one Study Space: a vector query and a full-text query (all of the question's content words). Reciprocal Rank Fusion merges the two lists. Each chunk is embedded and indexed with its section title in front, so a heading counts as a keyword. PDFs are parsed with PyMuPDF4LLM so headings exist to use. The Tutor's search tools then keep the passages that are close enough to the question (`relevant()`, a distance rule), or, when `RERANK_MODEL` is set, the passages a re-ranker model scores at `RERANK_MIN_SCORE` or more. The re-ranker reads the question and each passage together, so it orders better and drops unrelated passages, at about $0.002 a search (a `rerank` row in the ledger). It is off by default; if the call fails the distance rule applies.
 
 ## 8. Observability and cost

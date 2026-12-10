@@ -120,7 +120,7 @@ Jimmy is a study tutor organised around **Study Spaces**, one per subject. The s
 
 **Structure and scope**
 - A Study Space is the unit of scope and isolation. Each owns its Notes, Topics, Weak Topics, Flashcards, Learned Material, Conflict decisions, Dispute records and history. One Profile is shared across a Student's Spaces.
-- A Student signs up and signs in with an email and a password, and every Student-owned row carries that identity. The session is a signed JWT in an httpOnly cookie. Sign-up needs a Verification code sent by email; a Student can reset a forgotten password, change their password and change their email with the same mechanism (ADR 0008).
+- A Student signs up and signs in with an email and a password, and every Student-owned row carries that identity. The session is a signed JWT in an httpOnly cookie. Sign-up needs a Verification code sent by email; a Student can reset a forgotten password, change their password and change their email with the same mechanism (ADR 0008). A Student can delete their account with their current password; everything of theirs goes, except the ledger's spend rows, which keep no Student or text.
 - The app runs locally as three services (database, backend, frontend) from one compose file and one environment file. It will also be hosted publicly; the host and domain are not decided yet. The backend applies database migrations on start; demo data is loaded by a separate seed command. *(The migration and seed behaviour was assumed, not decided.)*
 
 **Agents**

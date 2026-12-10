@@ -28,8 +28,12 @@ export function ChangePasswordForm({ onDone, onCancel }: { onDone: () => void; o
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-4 flex max-w-sm flex-col gap-4">
-      {change.error && <ErrorBanner>{errorMessage(change.error, 'Could not change your password.')}</ErrorBanner>}
+    <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
+      {change.error && (
+        <div className="sm:col-span-2">
+          <ErrorBanner>{errorMessage(change.error, 'Could not change your password.')}</ErrorBanner>
+        </div>
+      )}
       <PasswordField id="current-password" label="Current password" autoComplete="current-password" autoFocus value={current} onChange={(e) => setCurrent(e.target.value)} error={errors.current} />
       <PasswordField
         id="new-password"
@@ -40,20 +44,22 @@ export function ChangePasswordForm({ onDone, onCancel }: { onDone: () => void; o
         error={errors.password}
         below={errors.password ? null : <PasswordStrength password={password} />}
       />
-      <p className="text-sm text-muted-foreground">Every other device where you are signed in will be signed out.</p>
-      <div className="flex gap-2">
-        <Button type="submit" disabled={change.isPending} disabledReason="Saving…" aria-busy={change.isPending}>
-          {change.isPending ? (
-            <>
-              <LoaderCircle className="animate-spin" /> Saving…
-            </>
-          ) : (
-            'Change password'
-          )}
-        </Button>
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          Cancel
-        </Button>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 sm:col-span-2">
+        <p className="text-sm text-muted-foreground">Every other device where you are signed in will be signed out.</p>
+        <div className="flex gap-2">
+          <Button type="button" variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={change.isPending || !current || !password} disabledReason={change.isPending ? 'Saving…' : 'Enter your current and new password.'} aria-busy={change.isPending}>
+            {change.isPending ? (
+              <>
+                <LoaderCircle className="animate-spin" /> Saving…
+              </>
+            ) : (
+              'Change password'
+            )}
+          </Button>
+        </div>
       </div>
     </form>
   )

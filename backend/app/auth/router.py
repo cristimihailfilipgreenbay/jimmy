@@ -10,6 +10,7 @@ from app.auth.schemas import (
     ChangeEmailIn,
     ChangePasswordIn,
     ConfirmEmailChangeIn,
+    DeleteAccountIn,
     ForgotPasswordIn,
     ResetPasswordIn,
     SignInIn,
@@ -35,6 +36,7 @@ from app.errors import ApiError
 from app.students.dependencies import SESSION_COOKIE, SignedInStudentDep, StudentDep
 from app.students.models import Student
 from app.students.schemas import StudentOut
+from app.students.service import delete_student
 
 log = logging.getLogger(__name__)
 
@@ -261,6 +263,35 @@ def confirm_email_change(
         "reset your password from the sign-in page.\n",
     )
     return student
+
+
+@router.post("/delete-account", status_code=204)
+def delete_account(
+    body: DeleteAccountIn,
+    response: Response,
+    session: SessionDep,
+    student: SignedInStudentDep,
+    mailer: MailerDep,
+):
+    """Delete the account and everything in it, for good, after the current password.
+
+    A POST, not a DELETE, so the password in the body survives every proxy. Works for a
+    Student who has not verified their email too (a mistyped address)."""
+    if not verify_password(body.password, student.password_hash):
+        raise ApiError(400, "wrong_password", "That isn’t your current password.")
+    email = student.email
+    delete_student(session, student)
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    send_notice(
+        mailer,
+        email,
+        "Your Jimmy account was deleted",
+        "The Jimmy account for this address was just deleted, with its Study Spaces, "
+        "Notes, Flashcards and conversations.\n\nIf this was not you, there is nothing "
+        "more to do: the account is gone.\n",
+    )
+    response.status_code = 204
+    return response
 
 
 @router.get("/me", response_model=StudentOut)

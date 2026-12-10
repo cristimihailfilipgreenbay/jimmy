@@ -30,3 +30,6 @@ export const changeEmail = (body: { new_email: string; password: string }) =>
 
 export const confirmEmailChange = (body: { code: string }) =>
   request('/auth/confirm-email-change', studentSchema, { method: 'POST', body: JSON.stringify(body) })
+
+export const deleteAccount = (body: { password: string }) =>
+  requestVoid('/auth/delete-account', { method: 'POST', body: JSON.stringify(body) })

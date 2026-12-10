@@ -305,3 +305,12 @@ button.chip:hover { filter: brightness(0.97); text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) {
   .flip.anim-on .flip-inner, .flip.anim-off .flip-inner { animation: none; }
 }
+
+/* A panel that opens and closes by height and fade (components/Collapse.tsx). The height is
+   animated as a grid row, so no height has to be measured. It stays mounted until the close
+   animation ends. */
+@keyframes collapse-open { from { grid-template-rows: 0fr; opacity: 0; } }
+@keyframes collapse-close { to { grid-template-rows: 0fr; opacity: 0; } }
+.collapse { display: grid; grid-template-rows: 1fr; }
+.collapse[data-open='true'] { animation: collapse-open 0.3s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.collapse[data-open='false'] { animation: collapse-close 0.2s ease-in forwards; }

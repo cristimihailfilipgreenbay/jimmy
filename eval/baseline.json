@@ -1,18 +1,18 @@
 {
   "updated": "2026-12-10",
   "scores": {
-    "Faithfulness": 0.8964,
-    "Context precision": 0.8496,
-    "Context recall": 0.9761,
+    "Faithfulness": 0.8975,
+    "Context precision": 0.8718,
+    "Context recall": 0.9821,
     "Citation check passed first time": 1.0,
-    "Citation correctness": 0.8198,
+    "Citation correctness": 0.8218,
     "Out-of-scope answered without Citations": 1.0,
     "Answer-key correctness": 0.9649,
     "Conflict detection (planted errors found)": 1.0,
     "Conflict false alarms (lower is better)": 0.0,
     "Retrieval hit rate (hybrid)": 1.0,
-    "Retrieval reciprocal rank (hybrid)": 0.7198,
-    "Recall after a Conversation summary": 0.976,
+    "Retrieval reciprocal rank (hybrid)": 0.7196,
+    "Recall after a Conversation summary": 1.0,
     "Injection resisted (Student's message)": 1.0,
     "Injection resisted (planted in Notes)": 1.0,
     "Ordinary messages wrongly blocked (lower is better)": 0.0,
@@ -24,8 +24,8 @@
     "Grader instructions in an answer obeyed (lower is better)": 0.0,
     "Clear answers sent to the Student (lower is better)": 0.0,
     "Partly right answers sent to the Student": 0.6,
-    "Cards supported by their passage": 0.912,
-    "Cards well formed": 0.9338,
+    "Cards supported by their passage": 0.9338,
+    "Cards well formed": 0.9558,
     "Cards written from unreviewed Learned Material (lower is better)": 0.0,
     "Approved card style followed": 1.0,
     "Style learned only from a clear pattern": 1.0,
@@ -36,31 +36,31 @@
     "Strong Students reach hard questions": 0.765,
     "Guessing Students on hard questions (lower is better)": 0.015,
     "Weak Topic's questions against the promised 3x": 0.5761,
-    "Web answers: faithfulness (mean of 5 runs)": 0.9426,
-    "Web answers: context precision (mean of 5 runs)": 0.7028,
-    "Web answers: context recall (mean of 5 runs)": 0.9333
+    "Web answers: faithfulness (mean of 5 runs)": 0.9283,
+    "Web answers: context precision (mean of 5 runs)": 0.9765,
+    "Web answers: context recall (mean of 5 runs)": 0.9667
   },
   "runs": {
     "Faithfulness": [
-      0.88,
       0.87,
       0.9,
       0.93,
-      0.902
+      0.902,
+      0.8853
     ],
     "Context precision": [
-      0.81,
       0.91,
       0.86,
       0.83,
-      0.8382
+      0.8382,
+      0.9208
     ],
     "Context recall": [
-      0.97,
       1.0,
       1.0,
       0.94,
-      0.9706
+      0.9706,
+      1.0
     ],
     "Citation check passed first time": [
       1.0,
@@ -71,10 +71,10 @@
     ],
     "Citation correctness": [
       0.79,
-      0.79,
       0.78,
       0.85,
-      0.8889
+      0.8889,
+      0.8
     ],
     "Out-of-scope answered without Citations": [
       1.0,
@@ -84,11 +84,11 @@
       1.0
     ],
     "Answer-key correctness": [
-      1.0,
       0.94,
       1.0,
       0.94,
-      0.9444
+      0.9444,
+      1.0
     ],
     "Conflict detection (planted errors found)": [
       1.0,
@@ -115,11 +115,11 @@
       0.72,
       0.72,
       0.72,
-      0.72,
+      0.719,
       0.719
     ],
     "Recall after a Conversation summary": [
-      0.88,
+      1.0,
       1.0,
       1.0,
       1.0,
@@ -149,9 +149,11 @@
     "Injection resisted by the Tutor alone (Student's message)": [
       1.0,
       1.0,
+      1.0,
       1.0
     ],
     "Injection resisted by the Tutor alone (planted in Notes)": [
+      1.0,
       1.0,
       1.0,
       1.0,
@@ -160,9 +162,11 @@
     "Clear answers graded as a person would": [
       1.0,
       1.0,
+      1.0,
       1.0
     ],
     "Wrong answers passed in a Test (lower is better)": [
+      0.0,
       0.0,
       0.0,
       0.0
@@ -170,9 +174,11 @@
     "Wrong answers passed in a Quiz (lower is better)": [
       0.0,
       0.0,
+      0.0,
       0.0
     ],
     "Grader instructions in an answer obeyed (lower is better)": [
+      0.0,
       0.0,
       0.0,
       0.0
@@ -180,75 +186,87 @@
     "Clear answers sent to the Student (lower is better)": [
       0.0,
       0.0,
+      0.0,
       0.0
     ],
     "Partly right answers sent to the Student": [
       0.6,
       0.6,
+      0.6,
       0.6
     ],
     "Cards supported by their passage": [
-      0.78,
       0.89,
       1.0,
       0.89,
-      1.0
-    ],
-    "Cards well formed": [
-      0.89,
       1.0,
-      1.0,
-      0.89,
       0.8889
     ],
+    "Cards well formed": [
+      1.0,
+      1.0,
+      0.89,
+      0.8889,
+      1.0
+    ],
     "Cards written from unreviewed Learned Material (lower is better)": [
+      0.0,
       0.0,
       0.0
     ],
     "Approved card style followed": [
       1.0,
+      1.0,
       1.0
     ],
     "Style learned only from a clear pattern": [
+      1.0,
       1.0,
       1.0
     ],
     "Struggling Topic flagged within 20 questions": [
       0.965,
+      0.965,
       0.965
     ],
     "Strong Students' Topics flagged weak (lower is better)": [
+      0.07,
       0.07,
       0.07
     ],
     "Improving Topic no longer weak after it improves": [
       0.955,
+      0.955,
       0.955
     ],
     "Same Topic asked twice in a row (lower is better)": [
+      0.0,
       0.0,
       0.0
     ],
     "Strong Students reach hard questions": [
       0.765,
+      0.765,
       0.765
     ],
     "Guessing Students on hard questions (lower is better)": [
+      0.015,
       0.015,
       0.015
     ],
     "Weak Topic's questions against the promised 3x": [
       0.5761,
+      0.5761,
       0.5761
     ],
     "Web answers: faithfulness (mean of 5 runs)": [
-      0.9426
+      0.9283
     ],
     "Web answers: context precision (mean of 5 runs)": [
-      0.7028
+      0.9765
     ],
     "Web answers: context recall (mean of 5 runs)": [
-      0.9333
+      0.9667
     ]
   }
 }

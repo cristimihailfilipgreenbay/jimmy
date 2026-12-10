@@ -6,16 +6,17 @@ import { Field } from './Field'
 
 type Props = Omit<ComponentProps<typeof Input>, 'type' | 'id'> & {
   id: string
+  label?: string
   error?: string
   right?: ReactNode
   /** Rendered under the input, for example the strength meter. */
   below?: ReactNode
 }
 
-export function PasswordField({ id, error, right, below, ...input }: Props) {
+export function PasswordField({ id, label = 'Password', error, right, below, ...input }: Props) {
   const [shown, setShown] = useState(false)
   return (
-    <Field id={id} label="Password" error={error} right={right}>
+    <Field id={id} label={label} error={error} right={right}>
       <div className="relative">
         <Input
           id={id}

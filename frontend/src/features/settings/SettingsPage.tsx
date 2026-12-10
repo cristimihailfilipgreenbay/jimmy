@@ -4,6 +4,7 @@ import { Switch } from '@/components/ui/switch'
 import { useSignedInStudent } from '@/features/auth/hooks/useSignedInStudent'
 import { cardClass } from '@/lib/styles'
 import { cn } from '@/lib/utils'
+import { AccountSection } from './components/AccountSection'
 import { AnswerStyleSection } from './components/AnswerStyleSection'
 import { MemorySection } from './components/MemorySection'
 import { ProfileSection } from './components/ProfileSection'
@@ -20,6 +21,7 @@ export function SettingsPage() {
       <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
       <p className="mt-1 text-sm text-muted-foreground">How Jimmy looks and what it remembers about you.</p>
       <ProfileSection studentId={student.id} />
+      <AccountSection email={student.email} />
       <section className={cn(cardClass, 'mt-4 px-5')} aria-labelledby="s-study">
         <h2 id="s-study" className="pt-5 font-semibold">
           Study

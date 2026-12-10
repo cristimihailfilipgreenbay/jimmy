@@ -38,3 +38,12 @@ class ChangePasswordIn(BaseModel):
     # Not length-checked: a wrong password is a 400, not a validation error.
     current_password: str
     new_password: Password
+
+
+class ChangeEmailIn(BaseModel):
+    new_email: EmailStr
+    password: str
+
+
+class ConfirmEmailChangeIn(BaseModel):
+    code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)]

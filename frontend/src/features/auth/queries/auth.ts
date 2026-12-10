@@ -24,3 +24,9 @@ export const resetPassword = (body: { email: string; code: string; new_password:
 
 export const changePassword = (body: { current_password: string; new_password: string }) =>
   requestVoid('/auth/change-password', { method: 'POST', body: JSON.stringify(body) })
+
+export const changeEmail = (body: { new_email: string; password: string }) =>
+  requestVoid('/auth/change-email', { method: 'POST', body: JSON.stringify(body) })
+
+export const confirmEmailChange = (body: { code: string }) =>
+  request('/auth/confirm-email-change', studentSchema, { method: 'POST', body: JSON.stringify(body) })

@@ -1,53 +1,59 @@
 import { useState } from 'react'
 import { Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ChangeEmailForm } from '@/features/auth/components/ChangeEmailForm'
 import { ChangePasswordForm } from '@/features/auth/components/ChangePasswordForm'
 import { cardClass } from '@/lib/styles'
 import { cn } from '@/lib/utils'
 import { SettingRow } from './SettingRow'
 
-// How the Student signs in: their email and password.
+type Editing = 'email' | 'password' | null
+
+// How the Student signs in: their email and password. One of the two can be changed at a time.
 export function AccountSection({ email }: { email: string }) {
-  const [changing, setChanging] = useState(false)
-  const [changed, setChanged] = useState(false)
+  const [editing, setEditing] = useState<Editing>(null)
+  const [done, setDone] = useState<string | null>(null)
+
+  const finish = (message: string) => {
+    setEditing(null)
+    setDone(message)
+  }
+  const start = (what: Editing) => {
+    setDone(null)
+    setEditing(what)
+  }
+
   return (
     <section className={cn(cardClass, 'mt-4 px-5 pb-1')} aria-labelledby="s-account">
       <h2 id="s-account" className="pt-5 font-semibold">
         Account
       </h2>
+      {done && (
+        <p role="status" className="mt-3 flex items-start gap-2 rounded-md border bg-muted p-3 text-sm">
+          <Info className="mt-0.5 size-4 flex-none" aria-hidden />
+          {done}
+        </p>
+      )}
       <div className="divide-y divide-border">
-        <SettingRow id="r-email" title="Email" description={<span className="break-all">{email}</span>}>
-          <span />
-        </SettingRow>
+        <div className="py-4">
+          <SettingRow id="r-email" title="Email" description={<span className="break-all">{email}</span>}>
+            {editing !== 'email' && (
+              <Button variant="outline" onClick={() => start('email')}>
+                Change email
+              </Button>
+            )}
+          </SettingRow>
+          {editing === 'email' && <ChangeEmailForm onCancel={() => setEditing(null)} onDone={() => finish('Your email was changed. We told your old address.')} />}
+        </div>
         <div className="py-4">
           <SettingRow id="r-password" title="Password" description="Needs your current password. Other devices are signed out.">
-            {!changing && (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setChanged(false)
-                  setChanging(true)
-                }}
-              >
+            {editing !== 'password' && (
+              <Button variant="outline" onClick={() => start('password')}>
                 Change password
               </Button>
             )}
           </SettingRow>
-          {changed && (
-            <p role="status" className="mt-2 flex items-start gap-2 rounded-md border bg-muted p-3 text-sm">
-              <Info className="mt-0.5 size-4 flex-none" aria-hidden />
-              Your password was changed. Other devices were signed out.
-            </p>
-          )}
-          {changing && (
-            <ChangePasswordForm
-              onCancel={() => setChanging(false)}
-              onDone={() => {
-                setChanging(false)
-                setChanged(true)
-              }}
-            />
-          )}
+          {editing === 'password' && <ChangePasswordForm onCancel={() => setEditing(null)} onDone={() => finish('Your password was changed. Other devices were signed out.')} />}
         </div>
       </div>
     </section>

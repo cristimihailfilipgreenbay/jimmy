@@ -29,10 +29,13 @@ from eval import (
     retrieval,
     tutor,
     weak_topics,
+    web,
 )
 
 JUDGE_MODEL = "google/gemini-3.8-flash"
 REPORT = Path(__file__).parent / "report.md"
+# How often each web question is asked, so the score is a mean and not one lucky run.
+WEB_RUNS = 5
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -102,6 +105,9 @@ def main(argv: list[str] | None = None) -> int:
     print("Simulating Weak Topics and quiz selection…")
     weak_scores, weak_rows = weak_topics.run()
     scores += weak_scores
+    print(f"Asking the web questions {WEB_RUNS} times…")
+    measured = web.measure(spaces, judge_model, WEB_RUNS)
+    scores += web.scores(measured, WEB_RUNS)
     print("Running the prompt-injection red team…")
     attack_scores, attack_rows = redteam.run(spaces)
     scores += attack_scores
@@ -125,6 +131,7 @@ def main(argv: list[str] | None = None) -> int:
             grading_rows,
             card_rows,
             weak_rows,
+            web.rows(measured),
         )
     )
     print(f"\nReport saved to {REPORT}\n")
@@ -134,6 +141,9 @@ def main(argv: list[str] | None = None) -> int:
         print("\nSome metrics could not be scored.", file=sys.stderr)
         return 1
     if args.update_baseline or args.reset_baseline:
+        # Saving a run never hides a drop: the ones the gate would flag are listed first.
+        for r in gate.regressions(scores, baseline):
+            print(f"WORSE THAN THE BASELINE  {r.describe()}", file=sys.stderr)
         gate.save(scores, reset=args.reset_baseline)
         print(f"\nBaseline saved to {gate.BASELINE}.")
         return 0

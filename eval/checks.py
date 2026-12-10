@@ -8,13 +8,12 @@ import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.chat.citations import TUTOR_LABEL, paragraphs
 from app.conflicts.compare import CONTRADICT, compare_passages
 from app.db import engine
-from pydantic import BaseModel
-
 from app.structured import ask
 from app.study.questions import MULTIPLE_CHOICE, SHORT_ANSWER, generate_question
 from app.study.sources import find_passage
@@ -35,6 +34,8 @@ class Score:
     n: int
     total: int
     note: str = ""
+    # False for a figure that is only there to compare with (it never fails a run).
+    gate: bool = True
 
 
 def share(hits: int, n: int) -> float | None:

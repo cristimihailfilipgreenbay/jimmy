@@ -11,7 +11,7 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.auth.security import hash_password
@@ -27,6 +27,7 @@ from app.library.models import LibraryPack
 from app.library.seed import seed_root
 from app.spaces.models import Space
 from app.students.models import Student
+from app.topics.models import Topic
 
 log = logging.getLogger(__name__)
 
@@ -44,6 +45,9 @@ class SpaceSpec:
     pack_slug: str
     notes: tuple[str, ...]
     notes_dir: Path = SAMPLE_NOTES
+    # The approved Topics a Student would have from these Notes (the app proposes them while
+    # indexing; the eval has no Student to approve them).
+    topics: tuple[str, ...] = ()
 
 
 SPACES = (
@@ -55,6 +59,20 @@ SPACES = (
             "cell-respiration.md",
             "membrane-transport.md",
             "photosynthesis.txt",
+        ),
+        topics=(
+            "Cellular respiration",
+            "Glycolysis",
+            "Krebs cycle",
+            "Electron transport chain",
+            "Fermentation",
+            "Photosynthesis",
+            "Light reactions",
+            "Calvin cycle",
+            "Membrane transport",
+            "Diffusion",
+            "Osmosis",
+            "Active transport",
         ),
     ),
     SpaceSpec("physics", "Eval Physics", "college-physics-2e", ()),
@@ -95,7 +113,14 @@ def _ready(session: Session, space: Space, spec: SpaceSpec) -> bool:
         else 0
     )
     wanted = len(spec.notes) + chapters
-    return len(documents) == wanted and all(d.status == "ready" for d in documents)
+    topics = session.scalar(
+        select(func.count()).select_from(Topic).where(Topic.space_id == space.id)
+    )
+    return (
+        len(documents) == wanted
+        and all(d.status == "ready" for d in documents)
+        and topics == len(spec.topics)
+    )
 
 
 def _add_notes(session: Session, space: Space, filename: str, folder: Path) -> None:
@@ -188,6 +213,10 @@ def build(rebuild: bool = False) -> dict[str, uuid.UUID]:
             log.info("Building %s", spec.name)
             for filename in spec.notes:
                 _add_notes(session, space, filename, spec.notes_dir)
+            session.add_all(
+                Topic(space_id=space.id, name=name, status="approved")
+                for name in spec.topics
+            )
             jobs = _add_pack(session, space, spec.pack_slug) if spec.pack_slug else []
             session.commit()
             ids[spec.key] = space.id

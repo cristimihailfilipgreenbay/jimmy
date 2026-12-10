@@ -7,10 +7,14 @@ from pathlib import Path
 
 from langchain_core.messages import AIMessage, HumanMessage
 
+from sqlalchemy.orm import Session
+
 from app.chat.agent import build_agent
 from app.chat.citations import check_answer, cited_ids, enforce
+from app.chat.coverage import space_coverage
 from app.chat.tools import RunSources
 from app.config import get_settings
+from app.db import engine
 from app.settings.service import TutorSettings
 
 log = logging.getLogger(__name__)
@@ -48,6 +52,8 @@ def ask(item: dict, space_id: uuid.UUID, history: list | None = None) -> Answer:
     )
     sources = RunSources()
     tutor = TutorSettings(tutor_model=get_settings().tutor_model, disabled=TOOLS_OFF)
+    with Session(engine) as session:
+        coverage = space_coverage(session, space_id)
     try:
         agent = build_agent(
             space_id,
@@ -56,6 +62,8 @@ def ask(item: dict, space_id: uuid.UUID, history: list | None = None) -> Answer:
             # Only the web question may leave the Study Space.
             web=item["category"] == "web",
             tutor=tutor,
+            # What the chat tells the Tutor about the Space, so it can skip a search there.
+            coverage=coverage,
         )
         result = agent.invoke(
             {"messages": [*(history or []), HumanMessage(item["question"])]}

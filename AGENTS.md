@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Jimmy is an AI study tutor for university students: FastAPI + LangGraph backend, React frontend, one Postgres (pgvector). What is built and what is planned: `docs/build-status.md`. The docs in `docs/` are the source of truth; read the one you need before implementing (`architecture.md`, `domain.md`, `api.md`, `database.md`, `spec.md`, `design.md`, `adr/`).
+Jimmy is an AI study tutor for university students: FastAPI + LangGraph backend, React frontend, one Postgres (pgvector). What is built and what is planned: `docs/build-status.md`. The docs in `docs/` are the source of truth; read the one you need before implementing (`architecture.md`, `domain.md`, `api.md`, `database.md`, `spec.md`, `design.md`, `security.md`, `adr/`).
 
 ## Invariants (must not be broken)
 

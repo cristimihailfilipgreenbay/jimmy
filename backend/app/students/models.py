@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, func
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -17,6 +17,9 @@ class Student(Base):
     # Stored lower-cased, so one unique constraint is a case-insensitive check.
     email: Mapped[str] = mapped_column(String(254), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
+    # Part of every session token. A password reset or change adds one, which signs the
+    # Student out everywhere else (ADR 0008).
+    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # Set when the Student enters the code emailed at sign-up; until then the app is closed
     # to them (ADR 0008). Students who existed before verification count as verified.
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

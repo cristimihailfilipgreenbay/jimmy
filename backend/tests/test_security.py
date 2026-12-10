@@ -1,14 +1,21 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from app.auth.security import create_token, hash_password, read_token, verify_password
+from app.auth.security import (
+    TokenClaims,
+    create_token,
+    hash_password,
+    read_token,
+    verify_password,
+)
 
 SECRET = "test-secret"
 
 
 def test_token_round_trip_returns_the_student_id():
     student_id = uuid.uuid4()
-    assert read_token(create_token(student_id, SECRET, hours=1), SECRET) == student_id
+    claims = read_token(create_token(student_id, SECRET, hours=1), SECRET)
+    assert claims == TokenClaims(student_id, 0)
 
 
 def test_token_signed_with_another_secret_is_rejected():

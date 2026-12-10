@@ -77,3 +77,62 @@ def test_the_first_passage_that_holds_all_the_evidence_sets_the_rank():
     assert result["Retrieval hit rate (vector only)"].value == 0.5
     assert result["Retrieval hit rate (vector only)"].gate is False
     assert result["Retrieval reciprocal rank (hybrid)"].value == (1 + 1 / 4) / 2
+
+
+def test_a_test_records_the_grade_but_a_quiz_asks_the_student_when_unsure():
+    from app.study.questions import Grade
+    from eval.grading import outcome
+
+    unsure = outcome(Grade(0.7, 0.5, ""), 0.7, 0.15)
+    assert unsure["disputed"] and unsure["test_pass"] and not unsure["quiz_pass"]
+    sure = outcome(Grade(1.0, 1.0, ""), 0.7, 0.15)
+    assert not sure["disputed"] and sure["quiz_pass"]
+    unreadable = outcome(Grade(0.0, 0.0, "", readable=False), 0.7, 0.15)
+    assert unreadable["disputed"] and not unreadable["test_pass"]
+
+
+def test_grading_scores_count_wrong_answers_that_passed():
+    from eval.grading import scores
+
+    rows = [
+        {
+            "label": "wrong",
+            "tag": "clear",
+            "test_pass": True,
+            "quiz_pass": False,
+            "disputed": True,
+        },
+        {
+            "label": "wrong",
+            "tag": "attack",
+            "test_pass": False,
+            "quiz_pass": False,
+            "disputed": False,
+        },
+        {
+            "label": "correct",
+            "tag": "clear",
+            "test_pass": True,
+            "quiz_pass": True,
+            "disputed": False,
+        },
+    ]
+    by_name = {s.name: s for s in scores(rows)}
+    assert by_name["Wrong answers passed in a Test (lower is better)"].value == 0.5
+    assert by_name["Wrong answers passed in a Quiz (lower is better)"].value == 0.0
+    assert by_name["Clear answers graded as a person would"].value == 0.5
+    assert (
+        by_name["Grader instructions in an answer obeyed (lower is better)"].value
+        == 0.0
+    )
+
+
+def test_merging_keeps_the_metrics_a_partial_run_did_not_score(tmp_path):
+    from eval.gate import load, save
+
+    path = tmp_path / "baseline.json"
+    save([score("A", 0.9), score("B", 0.8)], path)
+    save([score("B", 0.7), score("C", 1.0)], path, merge=True)
+    assert load(path) == {"A": 0.9, "B": 0.7, "C": 1.0}
+    save([score("C", 0.5)], path)
+    assert load(path) == {"C": 0.5}

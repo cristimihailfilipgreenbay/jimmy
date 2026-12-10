@@ -45,8 +45,12 @@ def load(path: Path = BASELINE) -> dict[str, float]:
     return {k: float(v) for k, v in json.loads(path.read_text())["scores"].items()}
 
 
-def save(scores: list[Score], path: Path = BASELINE) -> None:
+def save(scores: list[Score], path: Path = BASELINE, merge: bool = False) -> None:
+    """Write the scores as the baseline. With `merge`, the metrics not in `scores` keep
+    their saved value: for a run of one set on its own."""
     kept = {s.name: round(s.value, 4) for s in scores if s.gate and s.value is not None}
+    if merge:
+        kept = {**load(path), **kept}
     body = {"updated": datetime.now(UTC).strftime("%Y-%m-%d"), "scores": kept}
     path.write_text(json.dumps(body, indent=2) + "\n")
 

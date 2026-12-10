@@ -42,6 +42,8 @@ Demo data (open-licensed OpenStax chapters for Biology and Physics) is loaded se
 docker compose exec backend python -m app.library.seed
 ```
 
+A database that saw Study Spaces deleted before checkpoints were cleared with them can be tidied once with `docker compose exec backend python -m app.orphan_checkpoints` (counts) and `--apply` (deletes).
+
 It downloads the two books (about 660 MB, once), keeps three chapters of each in `data/seed/` with an `ATTRIBUTION.md`, and registers the packs. A Study Space can then add one or more of them from its Subject Library card.
 
 ### Configuration

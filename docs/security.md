@@ -125,11 +125,11 @@ Nothing else leaves the stack. The database, vectors and checkpoints live in the
 
 *Risk.* The Student cannot remove what Jimmy holds about them.
 
-*Mitigation.* A Study Space, a document, a conversation and Memory facts can each be deleted by the Student. Deleting a Study Space removes everything under it through `ON DELETE CASCADE` foreign keys, and deleting a conversation also deletes its LangGraph checkpoint (`app/chat/router.py`, `delete_thread`). The ledger keeps spend rows after a Student or Space is deleted, without their content, so the global cap stays true (ADR 0006).
+*Mitigation.* A Study Space, a document, a conversation and Memory facts can each be deleted by the Student. Deleting a Study Space removes everything under it through `ON DELETE CASCADE` foreign keys, and then the LangGraph checkpoints of its conversations, Study Sessions and drafts, which no foreign key reaches (`app/spaces/service.py`, `delete_space`, calling `delete_checkpoints` in `app/checkpointer.py`). Deleting a conversation clears its checkpoints the same way (`app/chat/router.py`, `delete_thread`), a paused turn's included. Checkpoints left behind by Spaces deleted before this existed are removed with `python -m app.orphan_checkpoints --apply`. The ledger keeps spend rows after a Student or Space is deleted, without their content, so the global cap stays true (ADR 0006).
 
-*Evidence.* None automated.
+*Evidence.* `backend/tests/test_space_delete.py` (every thread and Study Session of the Space is cleared, another Space's are not, the clearing runs after the Space is gone, and a failure in it does not fail the deletion). The SQL itself needs Postgres and was run by hand against seeded rows, including a `<thread>:<turn>` key.
 
-*Left over.* **Deleting a whole Study Space leaves the LangGraph checkpoint rows** of its chats and Study Sessions behind (issue #108): the checkpoint tables have no foreign key to `threads`, and `delete_space` (`app/spaces/router.py`) does not clear them. Those rows hold run state, which includes message text. **There is no account deletion** (issue #109) and no data export. Deleting the Student row would cascade (verification codes, Profile, Spaces), but no endpoint or screen does it. Traces already sent to LangSmith are not removed by anything in the app.
+*Left over.* If clearing the checkpoints fails after a Space is deleted, they stay until `python -m app.orphan_checkpoints --apply` is run; nothing runs it on a schedule. **There is no account deletion** (issue #109) and no data export. Deleting the Student row would cascade (verification codes, Profile, Spaces), but no endpoint or screen does it. Traces already sent to LangSmith are not removed by anything in the app.
 
 ## 3. Assumptions to confirm
 
@@ -140,7 +140,7 @@ Nothing else leaves the stack. The database, vectors and checkpoints live in the
 ## 4. Gaps, in the order they matter
 
 1. No limit on sign-in and current-password attempts (R4, #110).
-2. Deleting a Study Space leaves checkpoint rows (#108), and there is no account deletion (#109) or data export (R8).
+2. There is no account deletion (#109) or data export (R8).
 3. Production secrets and email are not settled: `JWT_SECRET` (#87), the email provider and per-IP resend limit (#106).
 4. Security headers and CSRF protection rely on `SameSite=Lax` and the deployment's proxy; accepted as a limitation (R5).
 5. The injection defences are probabilistic and measured on a small fixed set (R1).

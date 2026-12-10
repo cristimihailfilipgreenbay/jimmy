@@ -28,7 +28,7 @@ Long lists are paged in one of two ways, by what the list is for:
 { "error": { "code": "scanned_document", "message": "This PDF has no readable text...", "details": {} } }
 ```
 
-`message` is written for the Student. `code` is stable for the frontend. *Proposed codes:* `unauthenticated`, `invalid_credentials`, `email_exists`, `email_not_verified`, `code_invalid`, `code_expired`, `too_many_attempts`, `resend_too_soon`, `already_verified`, `email_unavailable`, `wrong_password`, `already_onboarded`, `space_not_found`, `file_too_large`, `too_many_pages`, `unsupported_type`, `scanned_document`, `guardrail_blocked`, `guardrail_unavailable`, `off_topic`, `step_limit_reached`, `daily_limit_reached`, `limit_too_high`, `tool_disabled`, `embedding_model_locked`, `nothing_to_resume`, `upstream_unavailable`.
+`message` is written for the Student. `code` is stable for the frontend. *Proposed codes:* `unauthenticated`, `invalid_credentials`, `email_exists`, `email_not_verified`, `code_invalid`, `code_expired`, `too_many_attempts`, `resend_too_soon`, `already_verified`, `email_unavailable`, `wrong_password`, `email_unchanged`, `already_onboarded`, `space_not_found`, `file_too_large`, `too_many_pages`, `unsupported_type`, `scanned_document`, `guardrail_blocked`, `guardrail_unavailable`, `off_topic`, `step_limit_reached`, `daily_limit_reached`, `limit_too_high`, `tool_disabled`, `embedding_model_locked`, `nothing_to_resume`, `upstream_unavailable`.
 
 ## 2. Resources
 
@@ -48,6 +48,8 @@ Long lists are paged in one of two ways, by what the list is for:
 | POST | `/auth/forgot-password` | Email a reset code to an address (`email`). Always `204`, whether or not the address has an account, whether the code was sent or the resend limit or the mail server stopped it |
 | POST | `/auth/reset-password` | Set a new password (`email`, `code`, `new_password` of 8 to 128 characters). `204`, ends every session (`token_version` +1), emails a notice, and marks the email verified. Every failure (unknown email, wrong code, expired, too many tries) is the same `400 code_invalid`, so it reveals nothing about who has an account. The Student then signs in |
 | POST | `/auth/change-password` | Needs a verified session (`current_password`, `new_password`). `204`; `400 wrong_password`. Ends every other session and sets a new cookie on this device; emails a notice |
+| POST | `/auth/change-email` | Needs a verified session (`new_email`, `password`). Emails a code to the new address and keeps the account's address as it is; asking again sends a new code (resend limits apply). `204`; `400 wrong_password`, `400 email_unchanged`, `409 email_exists`, `429 resend_too_soon`, `502 email_unavailable` |
+| POST | `/auth/confirm-email-change` | Enter the code sent to the new address (`code`). The account switches to it and the old address gets a notice. Returns the Student. `400 code_invalid`, `400 code_expired`, `429 too_many_attempts`, `409 email_exists` if the address was taken meanwhile. Sessions stay signed in (the token holds the Student's id, not the email) |
 | GET | `/auth/me` | The signed-in Student (`id`, `display_name`, `email`, `email_verified`, `onboarded`). `display_name` is null and `onboarded` false until onboarding is finished |
 
 ### Onboarding

@@ -39,3 +39,9 @@ Asking each web question five times (`python -m eval.web`) showed that context p
 - A web extract is embedded with the question and kept up to `MAX_WEB_DISTANCE` (0.62): answers measured 0.27 to 0.59, off-topic ones 0.61 and up. If the embedding call fails, every extract is kept.
 
 Over 15 answers: precision 58% to 74%, recall 100% to 97%, faithfulness 90% to 97%. A Library limit of 0.58 raised precision to 87% but cost recall (87 to 90%), because a passage that answers part of a question can sit just past the line (a sentence on chloroplasts' origin, inside a long section on their structure, at 0.61 to 0.64); 0.62 keeps it. Not tried: the re-ranker (off by default) on web extracts, and giving the Tutor the Study Space's Topics so it can go to the web first.
+
+### Topics in the prompt (2026-12-10)
+
+The limits above raised web precision to about 70% but not its spread: in some runs the Tutor still searched the Notes and the Library for a topic neither holds. It is now told what the Study Space covers (the approved Topics from the Student's Notes and the Subject Library chapter titles, `app/chat/coverage.py`) and, when Wikipedia or web search is on, to go straight there for a question that is plainly about something else. It is not told this when there is no web search to go to, and a question about the Student's own Notes or textbook is always searched there. The Tutor is also told to search Wikipedia by the name of the subject ("Endosymbiotic theory") and not by a sentence or keyword list: stuffed queries returned unrelated articles (the Gaia hypothesis), and in three of five runs the Tutor then wrote from its own knowledge and cited a page that did not say it (faithfulness 0%).
+
+Five runs per question, 15 answers: context precision 58% (before) to 99%, spread 4 points; recall 100% to 100%; faithfulness 90% to 90%. Every web question now ends with 2 to 5 passages, nearly all of them about the question.

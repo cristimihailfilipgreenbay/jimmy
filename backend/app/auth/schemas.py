@@ -45,5 +45,9 @@ class ChangeEmailIn(BaseModel):
     password: str
 
 
+class DeleteAccountIn(BaseModel):
+    password: str
+
+
 class ConfirmEmailChangeIn(BaseModel):
     code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)]

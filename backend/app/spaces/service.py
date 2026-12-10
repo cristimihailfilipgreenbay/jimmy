@@ -12,28 +12,40 @@ from app.study.models import StudySession
 
 log = logging.getLogger(__name__)
 
+ClearCheckpoints = Callable[[Iterable[uuid.UUID]], None]
+
+
+def checkpoint_ids(session: Session, space_ids: Iterable[uuid.UUID]) -> list[uuid.UUID]:
+    """Every id a LangGraph checkpoint can be saved under for these Study Spaces: their
+    conversations and drafts (Threads) and their Study Sessions."""
+    ids = list(space_ids)
+    return [
+        *session.scalars(select(Thread.id).where(Thread.space_id.in_(ids))),
+        *session.scalars(select(StudySession.id).where(StudySession.space_id.in_(ids))),
+    ]
+
+
+def clear_checkpoints_quietly(clear: ClearCheckpoints, ids: list[uuid.UUID]) -> None:
+    """Clear the checkpoints of something already deleted. A failure is logged, not
+    raised: the deletion has happened, and the rows are left for
+    `python -m app.orphan_checkpoints`."""
+    try:
+        clear(ids)
+    except Exception:
+        log.warning("Could not clear the checkpoints of deleted data", exc_info=True)
+
 
 def delete_space(
     session: Session,
     space: Space,
-    clear_checkpoints: Callable[[Iterable[uuid.UUID]], None] = delete_checkpoints,
+    clear_checkpoints: ClearCheckpoints = delete_checkpoints,
 ) -> None:
     """Delete a Study Space, everything it owns (foreign keys cascade) and the LangGraph
     checkpoints of its conversations and Study Sessions, which no foreign key reaches.
 
     The checkpoints go after the Space, so a failed delete does not cost a paused run its
-    state; if clearing them fails the rows are left for `python -m app.orphan_checkpoints`."""
-    ids = [
-        *session.scalars(select(Thread.id).where(Thread.space_id == space.id)),
-        *session.scalars(
-            select(StudySession.id).where(StudySession.space_id == space.id)
-        ),
-    ]
+    state."""
+    ids = checkpoint_ids(session, [space.id])
     session.delete(space)
     session.commit()
-    try:
-        clear_checkpoints(ids)
-    except Exception:
-        log.warning(
-            "Could not clear the checkpoints of a deleted Study Space", exc_info=True
-        )
+    clear_checkpoints_quietly(clear_checkpoints, ids)

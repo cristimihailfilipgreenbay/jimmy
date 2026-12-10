@@ -22,11 +22,13 @@ from app.students.models import Student
 
 SIGNUP = "signup"
 RESET = "reset"
+CHANGE_EMAIL = "change_email"
 
 # What each purpose's email says it is for.
 _REASON = {
     SIGNUP: "verification code",
     RESET: "password reset code",
+    CHANGE_EMAIL: "email change code",
 }
 
 
@@ -53,8 +55,13 @@ def send_code(
     student: Student,
     purpose: str = SIGNUP,
     now: datetime | None = None,
+    *,
+    new_email: str | None = None,
 ) -> None:
     """Store a new code for the Student and email it.
+
+    A change_email code goes to `new_email`, which is kept with it; every other code goes
+    to the Student's own address.
 
     Raises ApiError 429 `resend_too_soon` when the resend limits say wait, and lets the
     mailer's MailError through. A code that could not be sent is not kept, so a failed
@@ -73,6 +80,7 @@ def send_code(
         student_id=student.id,
         purpose=purpose,
         code_hash=hash_code(code, student.id, purpose, session_secret()),
+        new_email=new_email,
         expires_at=now + CODE_LIFETIME,
         created_at=now,
     )
@@ -80,7 +88,7 @@ def send_code(
     session.flush()
     try:
         mailer.send(
-            student.email,
+            new_email or student.email,
             f"Your Jimmy code is {code}",
             f"Your Jimmy {_REASON.get(purpose, 'verification code')} is {code}.\n\n"
             f"It works for {int(CODE_LIFETIME.total_seconds() // 60)} minutes. "
@@ -98,8 +106,10 @@ def verify_code(
     submitted: str,
     purpose: str = SIGNUP,
     now: datetime | None = None,
-) -> None:
+) -> str | None:
     """Accept the Student's newest code for this purpose, or raise ApiError.
+
+    Returns the address a change_email code was sent to (None for the other purposes).
 
     A wrong guess is counted and kept; the fifth wrong guess, or an expired code, needs a
     new code. Accepting a code removes every code of that purpose."""
@@ -127,13 +137,14 @@ def verify_code(
         now=now,
     )
     if result is CodeCheck.OK:
+        new_email = row.new_email
         session.execute(
             delete(VerificationCode).where(
                 VerificationCode.student_id == student.id,
                 VerificationCode.purpose == purpose,
             )
         )
-        return
+        return new_email
     if result is CodeCheck.WRONG:
         row.attempts += 1
         session.commit()

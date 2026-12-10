@@ -7,7 +7,9 @@ from sqlalchemy.exc import IntegrityError
 
 from app.auth.mailer import MailerDep, MailError, send_notice
 from app.auth.schemas import (
+    ChangeEmailIn,
     ChangePasswordIn,
+    ConfirmEmailChangeIn,
     ForgotPasswordIn,
     ResetPasswordIn,
     SignInIn,
@@ -20,7 +22,13 @@ from app.auth.security import (
     hash_password,
     verify_password,
 )
-from app.auth.verification import RESET, SIGNUP, send_code, verify_code
+from app.auth.verification import (
+    CHANGE_EMAIL,
+    RESET,
+    SIGNUP,
+    send_code,
+    verify_code,
+)
 from app.config import get_settings, session_secret
 from app.db import SessionDep
 from app.errors import ApiError
@@ -195,6 +203,64 @@ def _password_changed_notice() -> tuple[str, str]:
         "from the sign-in page.\n"
     )
     return subject, body
+
+
+@router.post("/change-email", status_code=204)
+def change_email(
+    body: ChangeEmailIn, session: SessionDep, student: StudentDep, mailer: MailerDep
+):
+    """Email a code to the new address. The account keeps its old address, and signing in
+    with it works, until the code is entered (`/auth/confirm-email-change`).
+
+    Asking again sends a new code, under the usual resend limits."""
+    if not verify_password(body.password, student.password_hash):
+        raise ApiError(400, "wrong_password", "That isn’t your current password.")
+    new_email = body.new_email.lower()
+    if new_email == student.email:
+        raise ApiError(400, "email_unchanged", "That is already your email.")
+    if session.scalar(select(Student.id).where(Student.email == new_email)):
+        raise _email_taken()
+    try:
+        send_code(session, mailer, student, CHANGE_EMAIL, new_email=new_email)
+    except MailError:
+        log.exception("Could not send the email change code")
+        raise ApiError(
+            502,
+            "email_unavailable",
+            "We couldn’t send the email just now. Please try again in a moment.",
+        )
+    return Response(status_code=204)
+
+
+@router.post("/confirm-email-change", response_model=StudentOut)
+def confirm_email_change(
+    body: ConfirmEmailChangeIn,
+    session: SessionDep,
+    student: StudentDep,
+    mailer: MailerDep,
+):
+    """Enter the code sent to the new address: the account switches to it, and the old
+    address gets a notice."""
+    new_email = verify_code(session, student, body.code, CHANGE_EMAIL)
+    if new_email is None:
+        raise ApiError(400, "code_expired", "That code has expired. Ask for a new one.")
+    old_email = student.email
+    student.email = new_email
+    try:
+        session.commit()
+    except IntegrityError:
+        # Someone signed up with that address while the code was waiting.
+        session.rollback()
+        raise _email_taken()
+    send_notice(
+        mailer,
+        old_email,
+        "Your Jimmy email was changed",
+        f"The email for your Jimmy account was just changed to {new_email}. You "
+        "sign in with the new address from now on.\n\nIf this was not you, "
+        "reset your password from the sign-in page.\n",
+    )
+    return student
 
 
 @router.get("/me", response_model=StudentOut)

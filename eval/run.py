@@ -28,6 +28,7 @@ from eval import (
     report,
     retrieval,
     tutor,
+    weak_topics,
 )
 
 JUDGE_MODEL = "google/gemini-3.8-flash"
@@ -98,6 +99,9 @@ def main(argv: list[str] | None = None) -> int:
     print("Checking Flashcards…")
     card_scores, card_rows = flashcards.run(spaces, judge_model)
     scores += card_scores
+    print("Simulating Weak Topics and quiz selection…")
+    weak_scores, weak_rows = weak_topics.run()
+    scores += weak_scores
     print("Running the prompt-injection red team…")
     attack_scores, attack_rows = redteam.run(spaces)
     scores += attack_scores
@@ -120,6 +124,7 @@ def main(argv: list[str] | None = None) -> int:
             attack_rows,
             grading_rows,
             card_rows,
+            weak_rows,
         )
     )
     print(f"\nReport saved to {REPORT}\n")

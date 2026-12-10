@@ -132,6 +132,27 @@ def flashcards_section(rows: list[dict]) -> list[str]:
     return lines
 
 
+def weak_topics_section(rows: list[dict]) -> list[str]:
+    lines = [
+        "",
+        "## Weak Topics and quiz selection",
+        "",
+        (
+            "Simulated Students (200 per kind, fixed seeds, 60 questions over four Topics) "
+            "answer with a set chance of being right; the app's own rule, weighting and "
+            "difficulty step decide the rest. No model is asked."
+        ),
+        "",
+        "| Student | Chance of a right answer | Flagged weak at any point | Weak Topics at the end (of 4) | On hard questions at the end |",
+        "|---|---|---|---|---|",
+    ]
+    for r in rows:
+        lines.append(
+            f"| {r['name']} | {r['note']} | {r['weak_ever']:.0%} | {r['weak_at_end']:.1f} | {r['hard']:.0%} |"
+        )
+    return lines
+
+
 def render(
     scores: list[Score],
     answers: list[Answer],
@@ -142,6 +163,7 @@ def render(
     redteam: list[dict] | None = None,
     grading: list[dict] | None = None,
     flashcards: list[dict] | None = None,
+    weak_topics: list[dict] | None = None,
 ) -> str:
     baseline = baseline or {}
     when = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
@@ -221,4 +243,6 @@ def render(
         lines += grading_section(grading)
     if flashcards:
         lines += flashcards_section(flashcards)
+    if weak_topics:
+        lines += weak_topics_section(weak_topics)
     return "\n".join(lines) + "\n"

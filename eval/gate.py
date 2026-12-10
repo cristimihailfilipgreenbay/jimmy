@@ -1,8 +1,9 @@
 """The regression gate: a run fails when a score drops against `baseline.json`.
 
-A score may fall by up to `TOLERANCE` (five points), or by one item when that is more:
-on a set of three questions one answer is thirty-three points, and a gate that fails on
-one unlucky answer would only be ignored. Scores that are better are never a problem.
+A score may fall by up to `TOLERANCE` (five points), or by an item and a half when that
+is more: on a set of three questions one answer is thirty-three points, and a model-judged
+score on nine cards moves by two or three points a card between identical runs. A gate
+that fails on one unlucky answer would only be ignored. Scores that are better are never a problem.
 The baseline is the mean of the last five saved runs, because one run is noisy. Save a
 run with `python -m eval.run --update-baseline`, or start the history again with
 `--reset-baseline` when a change is meant to move a score."""
@@ -16,6 +17,9 @@ from eval.checks import Score
 
 BASELINE = Path(__file__).parent / "baseline.json"
 TOLERANCE = 0.05
+# Items a score may lose beyond which it counts: noise is about one item, and the baseline
+# is a mean, so one item below it can land a little past a single item.
+ITEMS = 1.5
 LOWER_IS_BETTER = "(lower is better)"
 
 
@@ -85,7 +89,7 @@ def regressions(scores: list[Score], baseline: dict[str, float]) -> list[Regress
             continue
         if not score.gate:
             continue
-        allowed = max(TOLERANCE, 1 / score.n if score.n else 0)
+        allowed = max(TOLERANCE, ITEMS / score.n if score.n else 0)
         if score.value is None:
             found.append(Regression(name, before, None, allowed))
             continue

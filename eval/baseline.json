@@ -28,7 +28,14 @@
     "Cards well formed": 0.945,
     "Cards written from unreviewed Learned Material (lower is better)": 0.0,
     "Approved card style followed": 1.0,
-    "Style learned only from a clear pattern": 1.0
+    "Style learned only from a clear pattern": 1.0,
+    "Struggling Topic flagged within 20 questions": 0.965,
+    "Strong Students' Topics flagged weak (lower is better)": 0.07,
+    "Improving Topic no longer weak after it improves": 0.955,
+    "Same Topic asked twice in a row (lower is better)": 0.0,
+    "Strong Students reach hard questions": 0.765,
+    "Guessing Students on hard questions (lower is better)": 0.015,
+    "Weak Topic's questions against the promised 3x": 0.5761
   },
   "runs": {
     "Faithfulness": [
@@ -174,6 +181,27 @@
     ],
     "Style learned only from a clear pattern": [
       1.0
+    ],
+    "Struggling Topic flagged within 20 questions": [
+      0.965
+    ],
+    "Strong Students' Topics flagged weak (lower is better)": [
+      0.07
+    ],
+    "Improving Topic no longer weak after it improves": [
+      0.955
+    ],
+    "Same Topic asked twice in a row (lower is better)": [
+      0.0
+    ],
+    "Strong Students reach hard questions": [
+      0.765
+    ],
+    "Guessing Students on hard questions (lower is better)": [
+      0.015
+    ],
+    "Weak Topic's questions against the promised 3x": [
+      0.5761
     ]
   }
 }

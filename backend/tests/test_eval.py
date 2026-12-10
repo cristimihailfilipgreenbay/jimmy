@@ -19,11 +19,18 @@ def test_a_better_score_never_fails():
     assert regressions([score("Faithfulness", 1.0)], {"Faithfulness": 0.90}) == []
 
 
-def test_one_item_may_flip_on_a_small_set():
+def test_an_item_and_a_half_may_flip_on_a_small_set():
     # One of three answers is 33 points, which is not a regression; two are.
     name = "Out-of-scope answered without Citations"
     assert regressions([score(name, 2 / 3, n=3)], {name: 1.0}) == []
     assert regressions([score(name, 1 / 3, n=3)], {name: 1.0}) != []
+
+
+def test_one_item_below_a_mean_baseline_is_not_a_regression():
+    # 7 of 9 cards against a baseline of 8 of 9 averaged with 9 of 9 and 7 of 9.
+    name = "Cards supported by their passage"
+    assert regressions([score(name, 7 / 9, n=9)], {name: 0.8925}) == []
+    assert regressions([score(name, 5 / 9, n=9)], {name: 0.8925}) != []
 
 
 def test_a_lower_is_better_score_fails_when_it_rises():
@@ -172,3 +179,22 @@ def test_a_full_save_drops_a_metric_that_no_longer_exists(tmp_path):
     save([score("A", 0.9), score("B", 0.8)], path)
     save([score("B", 0.8)], path)
     assert load(path) == {"B": 0.8}
+
+
+def test_a_simulated_student_is_the_same_every_time_and_never_repeats_a_topic():
+    from eval.weak_topics import ARCHETYPES, simulate
+
+    for archetype in ARCHETYPES:
+        first, second = simulate(archetype, 3), simulate(archetype, 3)
+        assert first.asked == second.asked
+        assert all(a != b for a, b in zip(first.asked, first.asked[1:]))
+
+
+def test_a_struggling_topic_gets_flagged_weak_and_a_strong_student_mostly_does_not():
+    from eval.weak_topics import ARCHETYPES, simulate
+
+    struggling = next(a for a in ARCHETYPES if a.name.startswith("struggling"))
+    strong = next(a for a in ARCHETYPES if a.name == "strong")
+    flagged = sum(3 in simulate(struggling, s).weak_over_time[-1] for s in range(20))
+    assert flagged >= 15
+    assert sum(len(simulate(strong, s).weak_over_time[-1]) for s in range(20)) < 20

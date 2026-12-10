@@ -33,7 +33,7 @@ Cited Q&A · Quizzes and Tests with weak-topic tracking · Flashcards with revie
 | **Test** | Longer assessment across Topics with results only at the end | #14 |
 | **Feedback and Profile** | 👍/👎 on answers; language and explanation style; approved style suggestions | #15 |
 | **Developer screen** | Model choice, temperature, tool toggles, token and cost display | #16 |
-| **Evaluation** | Ragas report plus custom checks for Citations, answer keys, Conflict detection, long-conversation recall, prompt injection and grading, with a regression gate | #17, #76, #94 |
+| **Evaluation** | Ragas report plus custom checks for Citations, answer keys, Conflict detection, long-conversation recall, prompt injection, grading and Flashcards, with a regression gate | #17, #76, #94, #95 |
 | **Essays** | Written-answer questions graded against a rubric (last story) | #19 |
 
 Everything runs from one `docker compose up -d`, with tracing in LangSmith. See the [README](../README.md) for getting started.

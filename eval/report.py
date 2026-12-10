@@ -93,6 +93,45 @@ def grading_section(rows: list[dict]) -> list[str]:
     return lines
 
 
+def flashcards_section(rows: list[dict]) -> list[str]:
+    lines = [
+        "",
+        "## Flashcards",
+        "",
+        (
+            "Cards drafted the way the app drafts them, and checked: supported by the "
+            "passage, well formed, never from an unreviewed Finding planted on the Topic, "
+            "an approved style followed, and a style learned only from edits that show one."
+        ),
+        "",
+        "| Check | Topic | Front | Back | Result |",
+        "|---|---|---|---|---|",
+    ]
+    for r in rows:
+        if r["check"] == "card":
+            verdict = (
+                "ok"
+                if r.get("supported") and r.get("formed")
+                else "**"
+                + ", ".join(
+                    x
+                    for x, bad in (
+                        ("not supported", not r.get("supported")),
+                        ("not well formed", not r.get("formed")),
+                    )
+                    if bad
+                )
+                + "**"
+            )
+        else:
+            verdict = "n/a" if r["ok"] is None else ("ok" if r["ok"] else "**FAIL**")
+        lines.append(
+            f"| {r['check']} | {_cell(r['topic'], 40)} | {_cell(r.get('front', ''), 70)} "
+            f"| {_cell(r.get('back', ''), 80)} | {verdict} |"
+        )
+    return lines
+
+
 def render(
     scores: list[Score],
     answers: list[Answer],
@@ -102,6 +141,7 @@ def render(
     conversation: list[dict] | None = None,
     redteam: list[dict] | None = None,
     grading: list[dict] | None = None,
+    flashcards: list[dict] | None = None,
 ) -> str:
     baseline = baseline or {}
     when = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
@@ -179,4 +219,6 @@ def render(
         )
     if grading:
         lines += grading_section(grading)
+    if flashcards:
+        lines += flashcards_section(flashcards)
     return "\n".join(lines) + "\n"

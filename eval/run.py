@@ -21,6 +21,7 @@ from eval import (
     checks,
     conversation,
     corpus,
+    flashcards,
     gate,
     grading,
     redteam,
@@ -41,7 +42,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--update-baseline",
         action="store_true",
-        help="save this run's scores as eval/baseline.json (a change meant to move a score)",
+        help="add this run to eval/baseline.json (the baseline is the mean of the last five)",
+    )
+    parser.add_argument(
+        "--reset-baseline",
+        action="store_true",
+        help="start eval/baseline.json again from this run (a change meant to move a score)",
     )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.WARNING)
@@ -89,6 +95,9 @@ def main(argv: list[str] | None = None) -> int:
     print("Checking grading against hand labels…")
     grading_rows = grading.run()
     scores += grading.scores(grading_rows)
+    print("Checking Flashcards…")
+    card_scores, card_rows = flashcards.run(spaces, judge_model)
+    scores += card_scores
     print("Running the prompt-injection red team…")
     attack_scores, attack_rows = redteam.run(spaces)
     scores += attack_scores
@@ -110,6 +119,7 @@ def main(argv: list[str] | None = None) -> int:
             recall_rows,
             attack_rows,
             grading_rows,
+            card_rows,
         )
     )
     print(f"\nReport saved to {REPORT}\n")
@@ -118,8 +128,8 @@ def main(argv: list[str] | None = None) -> int:
     if not all(s.value is not None for s in scores):
         print("\nSome metrics could not be scored.", file=sys.stderr)
         return 1
-    if args.update_baseline:
-        gate.save(scores)
+    if args.update_baseline or args.reset_baseline:
+        gate.save(scores, reset=args.reset_baseline)
         print(f"\nBaseline saved to {gate.BASELINE}.")
         return 0
     if not baseline:

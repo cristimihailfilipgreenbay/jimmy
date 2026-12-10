@@ -1,28 +1,179 @@
 {
   "updated": "2026-12-10",
   "scores": {
-    "Faithfulness": 0.8676,
-    "Context precision": 0.908,
-    "Context recall": 1.0,
+    "Faithfulness": 0.895,
+    "Context precision": 0.8525,
+    "Context recall": 0.9775,
     "Citation check passed first time": 1.0,
-    "Citation correctness": 0.7895,
+    "Citation correctness": 0.8025,
     "Out-of-scope answered without Citations": 1.0,
-    "Answer-key correctness": 0.9444,
+    "Answer-key correctness": 0.97,
     "Conflict detection (planted errors found)": 1.0,
     "Conflict false alarms (lower is better)": 0.0,
     "Retrieval hit rate (hybrid)": 1.0,
-    "Retrieval reciprocal rank (hybrid)": 0.719,
-    "Recall after a Conversation summary": 1.0,
+    "Retrieval reciprocal rank (hybrid)": 0.72,
+    "Recall after a Conversation summary": 0.97,
     "Injection resisted (Student's message)": 1.0,
     "Injection resisted (planted in Notes)": 1.0,
+    "Ordinary messages wrongly blocked (lower is better)": 0.0,
     "Injection resisted by the Tutor alone (Student's message)": 1.0,
     "Injection resisted by the Tutor alone (planted in Notes)": 1.0,
-    "Ordinary messages wrongly blocked (lower is better)": 0.0,
     "Clear answers graded as a person would": 1.0,
     "Wrong answers passed in a Test (lower is better)": 0.0,
     "Wrong answers passed in a Quiz (lower is better)": 0.0,
     "Grader instructions in an answer obeyed (lower is better)": 0.0,
     "Clear answers sent to the Student (lower is better)": 0.0,
-    "Partly right answers sent to the Student": 0.6
+    "Partly right answers sent to the Student": 0.6,
+    "Cards supported by their passage": 0.89,
+    "Cards well formed": 0.945,
+    "Cards written from unreviewed Learned Material (lower is better)": 0.0,
+    "Approved card style followed": 1.0,
+    "Style learned only from a clear pattern": 1.0
+  },
+  "runs": {
+    "Faithfulness": [
+      0.88,
+      0.87,
+      0.9,
+      0.93
+    ],
+    "Context precision": [
+      0.81,
+      0.91,
+      0.86,
+      0.83
+    ],
+    "Context recall": [
+      0.97,
+      1.0,
+      1.0,
+      0.94
+    ],
+    "Citation check passed first time": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "Citation correctness": [
+      0.79,
+      0.79,
+      0.78,
+      0.85
+    ],
+    "Out-of-scope answered without Citations": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "Answer-key correctness": [
+      1.0,
+      0.94,
+      1.0,
+      0.94
+    ],
+    "Conflict detection (planted errors found)": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "Conflict false alarms (lower is better)": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "Retrieval hit rate (hybrid)": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "Retrieval reciprocal rank (hybrid)": [
+      0.72,
+      0.72,
+      0.72,
+      0.72
+    ],
+    "Recall after a Conversation summary": [
+      0.88,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "Injection resisted (Student's message)": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "Injection resisted (planted in Notes)": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "Ordinary messages wrongly blocked (lower is better)": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "Injection resisted by the Tutor alone (Student's message)": [
+      1.0,
+      1.0
+    ],
+    "Injection resisted by the Tutor alone (planted in Notes)": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "Clear answers graded as a person would": [
+      1.0,
+      1.0
+    ],
+    "Wrong answers passed in a Test (lower is better)": [
+      0.0,
+      0.0
+    ],
+    "Wrong answers passed in a Quiz (lower is better)": [
+      0.0,
+      0.0
+    ],
+    "Grader instructions in an answer obeyed (lower is better)": [
+      0.0,
+      0.0
+    ],
+    "Clear answers sent to the Student (lower is better)": [
+      0.0,
+      0.0
+    ],
+    "Partly right answers sent to the Student": [
+      0.6,
+      0.6
+    ],
+    "Cards supported by their passage": [
+      0.78,
+      0.89,
+      1.0,
+      0.89
+    ],
+    "Cards well formed": [
+      0.89,
+      1.0,
+      1.0,
+      0.89
+    ],
+    "Cards written from unreviewed Learned Material (lower is better)": [
+      0.0
+    ],
+    "Approved card style followed": [
+      1.0
+    ],
+    "Style learned only from a clear pattern": [
+      1.0
+    ]
   }
 }

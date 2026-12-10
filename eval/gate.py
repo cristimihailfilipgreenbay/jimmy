@@ -3,8 +3,9 @@
 A score may fall by up to `TOLERANCE` (five points), or by one item when that is more:
 on a set of three questions one answer is thirty-three points, and a gate that fails on
 one unlucky answer would only be ignored. Scores that are better are never a problem.
-Update the baseline on purpose, with `python -m eval.run --update-baseline`, when a
-change is meant to move a score."""
+The baseline is the mean of the last five saved runs, because one run is noisy. Save a
+run with `python -m eval.run --update-baseline`, or start the history again with
+`--reset-baseline` when a change is meant to move a score."""
 
 import json
 from dataclasses import dataclass
@@ -45,13 +46,30 @@ def load(path: Path = BASELINE) -> dict[str, float]:
     return {k: float(v) for k, v in json.loads(path.read_text())["scores"].items()}
 
 
-def save(scores: list[Score], path: Path = BASELINE, merge: bool = False) -> None:
-    """Write the scores as the baseline. With `merge`, the metrics not in `scores` keep
-    their saved value: for a run of one set on its own."""
-    kept = {s.name: round(s.value, 4) for s in scores if s.gate and s.value is not None}
-    if merge:
-        kept = {**load(path), **kept}
-    body = {"updated": datetime.now(UTC).strftime("%Y-%m-%d"), "scores": kept}
+HISTORY = 5
+
+
+def save(
+    scores: list[Score], path: Path = BASELINE, merge: bool = False, reset: bool = False
+) -> None:
+    """Save this run, and make the baseline the mean of the last `HISTORY` saved runs.
+
+    One run is noisy (a few points either way on a small set), so a baseline from a single
+    lucky run fails the next ordinary one. With `reset` the history starts again from this
+    run: for a change that is meant to move a score. With `merge`, metrics this run did not
+    score keep their history: for a run of one set on its own."""
+    raw = json.loads(path.read_text()) if path.exists() else {}
+    runs = {} if reset else dict(raw.get("runs", {}))
+    new = {s.name: s.value for s in scores if s.gate and s.value is not None}
+    if not merge:
+        runs = {name: v for name, v in runs.items() if name in new}
+    for name, value in new.items():
+        runs[name] = [*runs.get(name, []), round(value, 4)][-HISTORY:]
+    body = {
+        "updated": datetime.now(UTC).strftime("%Y-%m-%d"),
+        "scores": {name: round(sum(v) / len(v), 4) for name, v in runs.items()},
+        "runs": runs,
+    }
     path.write_text(json.dumps(body, indent=2) + "\n")
 
 

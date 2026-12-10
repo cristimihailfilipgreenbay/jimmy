@@ -132,7 +132,43 @@ def test_merging_keeps_the_metrics_a_partial_run_did_not_score(tmp_path):
 
     path = tmp_path / "baseline.json"
     save([score("A", 0.9), score("B", 0.8)], path)
-    save([score("B", 0.7), score("C", 1.0)], path, merge=True)
+    save([score("B", 0.6), score("C", 1.0)], path, merge=True)
     assert load(path) == {"A": 0.9, "B": 0.7, "C": 1.0}
-    save([score("C", 0.5)], path)
-    assert load(path) == {"C": 0.5}
+
+
+def test_an_edit_set_becomes_the_before_and_after_of_a_card():
+    from eval.flashcards import EDITS, _edit
+
+    shorten = next(e for e in EDITS if e[0].startswith("shortened"))
+    edit = _edit(shorten[0], shorten[2][0])
+    assert edit["front"] == edit["before_front"]
+    assert len(edit["back"]) < len(edit["before_back"])
+    questions = next(e for e in EDITS if e[0].startswith("turned"))
+    edit = _edit(questions[0], questions[2][0])
+    assert edit["back"] == edit["before_back"] and edit["front"].endswith("?")
+
+
+def test_the_edit_sets_include_ones_that_must_teach_nothing():
+    from eval.flashcards import EDITS
+
+    assert [clear for _, clear, _ in EDITS].count(False) >= 2
+
+
+def test_the_baseline_is_the_mean_of_the_last_five_saved_runs(tmp_path):
+    from eval.gate import load, save
+
+    path = tmp_path / "baseline.json"
+    for value in (0.9, 0.8, 0.7, 0.6, 0.5, 0.4):
+        save([score("A", value)], path)
+    assert load(path) == {"A": 0.6}  # 0.8, 0.7, 0.6, 0.5, 0.4
+    save([score("A", 1.0)], path, reset=True)
+    assert load(path) == {"A": 1.0}
+
+
+def test_a_full_save_drops_a_metric_that_no_longer_exists(tmp_path):
+    from eval.gate import load, save
+
+    path = tmp_path / "baseline.json"
+    save([score("A", 0.9), score("B", 0.8)], path)
+    save([score("B", 0.8)], path)
+    assert load(path) == {"B": 0.8}

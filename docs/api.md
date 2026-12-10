@@ -7,7 +7,7 @@ The HTTP contract between the frontend and the backend. Structure is in [archite
 ## 1. Conventions
 
 - **Base path:** `/api` (the dev proxy strips it, so the backend serves from the root; no version segment). JSON requests and responses, except file upload (multipart) and streaming (server-sent events).
-- **Identity:** a Student signs up or signs in with an email and a password. The backend answers with a signed JWT in an `httpOnly`, `SameSite=Lax` cookie (`jimmy_session`), which the browser sends on every request. A request without a valid session gets `401 unauthenticated`. A signed-in Student whose email is not verified gets `403 email_not_verified` from every route except `/auth/me`, `/auth/verify-email`, `/auth/resend-code` and `/auth/sign-out`. Passwords are hashed with argon2. *(proposed)*
+- **Identity:** a Student signs up or signs in with an email and a password. The backend answers with a signed JWT in an `httpOnly`, `SameSite=Lax` cookie (`jimmy_session`), which the browser sends on every request. A request without a valid session, or with one from before the last password reset or change (the token carries the Student's `token_version`), gets `401 unauthenticated`. A signed-in Student whose email is not verified gets `403 email_not_verified` from every route except `/auth/me`, `/auth/verify-email`, `/auth/resend-code` and `/auth/sign-out`. Passwords are hashed with argon2. *(proposed)*
 - **Ownership:** every resource a Student owns is checked against that header. A Study Space that belongs to another Student behaves as if it does not exist (`404`).
 - **Study Space scoping:** everything that belongs to a Study Space is addressed under `/spaces/{space_id}/...`, so the isolation rule (ADR 0001) is visible in every route.
 - **Identifiers:** UUIDs.
@@ -28,7 +28,7 @@ Long lists are paged in one of two ways, by what the list is for:
 { "error": { "code": "scanned_document", "message": "This PDF has no readable text...", "details": {} } }
 ```
 
-`message` is written for the Student. `code` is stable for the frontend. *Proposed codes:* `unauthenticated`, `invalid_credentials`, `email_exists`, `email_not_verified`, `code_invalid`, `code_expired`, `too_many_attempts`, `resend_too_soon`, `already_verified`, `email_unavailable`, `already_onboarded`, `space_not_found`, `file_too_large`, `too_many_pages`, `unsupported_type`, `scanned_document`, `guardrail_blocked`, `guardrail_unavailable`, `off_topic`, `step_limit_reached`, `daily_limit_reached`, `limit_too_high`, `tool_disabled`, `embedding_model_locked`, `nothing_to_resume`, `upstream_unavailable`.
+`message` is written for the Student. `code` is stable for the frontend. *Proposed codes:* `unauthenticated`, `invalid_credentials`, `email_exists`, `email_not_verified`, `code_invalid`, `code_expired`, `too_many_attempts`, `resend_too_soon`, `already_verified`, `email_unavailable`, `wrong_password`, `already_onboarded`, `space_not_found`, `file_too_large`, `too_many_pages`, `unsupported_type`, `scanned_document`, `guardrail_blocked`, `guardrail_unavailable`, `off_topic`, `step_limit_reached`, `daily_limit_reached`, `limit_too_high`, `tool_disabled`, `embedding_model_locked`, `nothing_to_resume`, `upstream_unavailable`.
 
 ## 2. Resources
 
@@ -45,6 +45,9 @@ Long lists are paged in one of two ways, by what the list is for:
 | POST | `/auth/sign-out` | Clear the session cookie (`204`) |
 | POST | `/auth/verify-email` | Enter the 6-digit code emailed at sign-up (`code`). Returns the Student with `email_verified` true. `400 code_invalid` (with `attempts_left`), `400 code_expired`, `429 too_many_attempts` (the code is dead after 5 wrong tries; ask for a new one). Needs the session but not a verified email |
 | POST | `/auth/resend-code` | Email a new sign-up code (`204`). `429 resend_too_soon` (`retry_after_seconds`) at more than once a minute or 5 an hour, `409 already_verified`, `502 email_unavailable` when the mail server is down |
+| POST | `/auth/forgot-password` | Email a reset code to an address (`email`). Always `204`, whether or not the address has an account, whether the code was sent or the resend limit or the mail server stopped it |
+| POST | `/auth/reset-password` | Set a new password (`email`, `code`, `new_password` of 8 to 128 characters). `204`, ends every session (`token_version` +1), emails a notice, and marks the email verified. Every failure (unknown email, wrong code, expired, too many tries) is the same `400 code_invalid`, so it reveals nothing about who has an account. The Student then signs in |
+| POST | `/auth/change-password` | Needs a verified session (`current_password`, `new_password`). `204`; `400 wrong_password`. Ends every other session and sets a new cookie on this device; emails a notice |
 | GET | `/auth/me` | The signed-in Student (`id`, `display_name`, `email`, `email_verified`, `onboarded`). `display_name` is null and `onboarded` false until onboarding is finished |
 
 ### Onboarding

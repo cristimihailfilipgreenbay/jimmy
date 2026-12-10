@@ -12,7 +12,7 @@ from sqlalchemy.pool import StaticPool
 # Importing the models registers every table on Base.metadata, as migrations/env.py does.
 from app.auth import models as _auth  # noqa: F401
 from app.auth.mailer import FakeMailer
-from app.auth.models import VerificationCode
+from app.auth.models import PasswordAttempt, VerificationCode
 from app.auth.router import delete_account
 from app.auth.schemas import DeleteAccountIn
 from app.auth.security import hash_password
@@ -78,6 +78,7 @@ def session():
             Student.__table__,
             Profile.__table__,
             VerificationCode.__table__,
+            PasswordAttempt.__table__,
             Space.__table__,
             Thread.__table__,
             StudySession.__table__,
@@ -190,7 +191,12 @@ def no_checkpoints(monkeypatch):
 def delete(session, student, mailer, password=PASSWORD, response=None):
     response = response or Response()
     return response, delete_account(
-        DeleteAccountIn(password=password), response, session, student, mailer
+        DeleteAccountIn(password=password),
+        response,
+        session,
+        student,
+        mailer,
+        "203.0.113.7",
     )
 
 

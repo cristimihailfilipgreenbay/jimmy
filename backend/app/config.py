@@ -39,6 +39,18 @@ class Settings(BaseSettings):
     smtp_starttls: bool = False
     smtp_from: str = "Jimmy <jimmy@localhost>"
 
+    # Wrong passwords (sign-in, and the current-password check in Settings) are counted per
+    # window: this many for one email or Student from one address, this many for one email
+    # or Student from anywhere, and this many from one address on any account. Past a limit
+    # the key is closed until its oldest counted attempt leaves the window.
+    login_attempts: int = 5
+    login_attempts_per_account: int = 20
+    login_attempts_per_ip: int = 30
+    login_window_minutes: int = 15
+    # Behind a reverse proxy the caller's address is in X-Forwarded-For; trust it only when
+    # the proxy sets it, or anyone could pick their own address.
+    trust_forwarded_for: bool = False
+
     # Embeddings go through OpenRouter. The model is locked once chunks exist, and
     # the chunks.embedding column is sized for `embedding_dimensions`.
     openrouter_api_key: str = ""

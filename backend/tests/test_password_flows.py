@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.auth.mailer import FakeMailer
-from app.auth.models import VerificationCode
+from app.auth.models import PasswordAttempt, VerificationCode
 from app.auth.router import change_password, forgot_password, reset_password
 from app.auth.schemas import ChangePasswordIn, ForgotPasswordIn, ResetPasswordIn
 from app.auth.security import create_token, hash_password, verify_password
@@ -30,7 +30,12 @@ def session():
         "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
     Base.metadata.create_all(
-        engine, tables=[Student.__table__, VerificationCode.__table__]
+        engine,
+        tables=[
+            Student.__table__,
+            VerificationCode.__table__,
+            PasswordAttempt.__table__,
+        ],
     )
     with Session(engine) as s:
         yield s
@@ -181,6 +186,7 @@ def test_change_password_needs_the_current_password(session, student):
             session,
             student,
             FakeMailer(),
+            "203.0.113.7",
         )
     assert e.value.code == "wrong_password"
     assert student.token_version == 0 and verify_password(OLD, student.password_hash)
@@ -195,6 +201,7 @@ def test_change_password_signs_out_others_and_keeps_this_device(session, student
         session,
         student,
         mailer,
+        "203.0.113.7",
     )
     assert verify_password(NEW, student.password_hash)
     assert student.token_version == 1
@@ -225,6 +232,7 @@ def test_a_notice_failure_does_not_undo_the_change(session, student):
         session,
         student,
         FakeMailer(fail=True),
+        "203.0.113.7",
     )
     assert verify_password(NEW, student.password_hash)
     assert session.scalars(select(Student)).one().token_version == 1

@@ -4,7 +4,14 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
+from app.auth.attempts import (
+    ClientIpDep,
+    clear_attempts,
+    guard_attempts,
+    record_failure,
+)
 from app.auth.mailer import MailerDep, MailError, send_notice
 from app.auth.schemas import (
     ChangeEmailIn,
@@ -62,6 +69,17 @@ def _email_taken() -> ApiError:
     return ApiError(409, "email_exists", "An account with that email already exists.")
 
 
+def _require_password(
+    session: Session, student: Student, password: str, ip: str
+) -> None:
+    """The Student's current password, with wrong ones counted and a closed key refused."""
+    limits = guard_attempts(session, f"student:{student.id}", ip)
+    if not verify_password(password, student.password_hash):
+        record_failure(session, limits)
+        raise ApiError(400, "wrong_password", "That isn’t your current password.")
+    clear_attempts(session, limits)
+
+
 @router.post("/sign-up", response_model=StudentOut, status_code=201)
 def sign_up(body: SignUpIn, response: Response, session: SessionDep, mailer: MailerDep):
     email = body.email.lower()
@@ -85,16 +103,21 @@ def sign_up(body: SignUpIn, response: Response, session: SessionDep, mailer: Mai
 
 
 @router.post("/sign-in", response_model=StudentOut)
-def sign_in(body: SignInIn, response: Response, session: SessionDep):
-    student = session.scalar(select(Student).where(Student.email == body.email.lower()))
+def sign_in(body: SignInIn, response: Response, session: SessionDep, ip: ClientIpDep):
+    email = body.email.lower()
+    # Counted for an unknown email too, and refused before the hash is touched.
+    limits = guard_attempts(session, f"email:{email}", ip)
+    student = session.scalar(select(Student).where(Student.email == email))
     # Same work and same answer whether the email or the password is wrong.
     ok = verify_password(
         body.password, student.password_hash if student else DUMMY_HASH
     )
     if student is None or not ok:
+        record_failure(session, limits)
         raise ApiError(
             401, "invalid_credentials", "That email and password don’t match."
         )
+    clear_attempts(session, limits)
     _start_session(response, student, body.remember)
     return student
 
@@ -184,10 +207,10 @@ def change_password(
     session: SessionDep,
     student: StudentDep,
     mailer: MailerDep,
+    ip: ClientIpDep,
 ):
     """Change the password and sign every other session out; this device stays signed in."""
-    if not verify_password(body.current_password, student.password_hash):
-        raise ApiError(400, "wrong_password", "That isn’t your current password.")
+    _require_password(session, student, body.current_password, ip)
     student.password_hash = hash_password(body.new_password)
     student.token_version += 1
     session.commit()
@@ -209,14 +232,17 @@ def _password_changed_notice() -> tuple[str, str]:
 
 @router.post("/change-email", status_code=204)
 def change_email(
-    body: ChangeEmailIn, session: SessionDep, student: StudentDep, mailer: MailerDep
+    body: ChangeEmailIn,
+    session: SessionDep,
+    student: StudentDep,
+    mailer: MailerDep,
+    ip: ClientIpDep,
 ):
     """Email a code to the new address. The account keeps its old address, and signing in
     with it works, until the code is entered (`/auth/confirm-email-change`).
 
     Asking again sends a new code, under the usual resend limits."""
-    if not verify_password(body.password, student.password_hash):
-        raise ApiError(400, "wrong_password", "That isn’t your current password.")
+    _require_password(session, student, body.password, ip)
     new_email = body.new_email.lower()
     if new_email == student.email:
         raise ApiError(400, "email_unchanged", "That is already your email.")
@@ -272,13 +298,13 @@ def delete_account(
     session: SessionDep,
     student: SignedInStudentDep,
     mailer: MailerDep,
+    ip: ClientIpDep,
 ):
     """Delete the account and everything in it, for good, after the current password.
 
     A POST, not a DELETE, so the password in the body survives every proxy. Works for a
     Student who has not verified their email too (a mistyped address)."""
-    if not verify_password(body.password, student.password_hash):
-        raise ApiError(400, "wrong_password", "That isn’t your current password.")
+    _require_password(session, student, body.password, ip)
     email = student.email
     delete_student(session, student)
     response.delete_cookie(SESSION_COOKIE, path="/")

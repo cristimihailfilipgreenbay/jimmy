@@ -73,11 +73,13 @@ Nothing else leaves the stack. The database, vectors and checkpoints live in the
 - A password reset or change raises `students.token_version`, which ends every older session (`app/students/dependencies.py`; ADR 0008).
 - Verification codes are 6 digits, stored only as a keyed hash, last 10 minutes, die after 5 wrong tries, and can be asked for once a minute and 5 an hour (`app/auth/codes.py`).
 - An unverified Student cannot use the app (`403 email_not_verified`).
+- Wrong passwords are counted in `password_attempts` (`app/auth/attempts.py`, the rule in `app/auth/limits.py`), at sign-in and at the current-password check of Change password, Change email and Delete account. Three keys are counted at once: the email (or Student) from one address (5 in 15 minutes), the email (or Student) from anywhere (20), and one address on any account (30). A closed key answers `429 too_many_attempts` with the wait, **before** the password is checked, and refused attempts are not counted, so the wait ends by itself. An unknown email is counted and refused exactly like a known one. A right password forgets the counts for that email (or Student), alone and with the address, but not the address's own count. The numbers are `LOGIN_ATTEMPTS`, `LOGIN_ATTEMPTS_PER_ACCOUNT`, `LOGIN_ATTEMPTS_PER_IP` and `LOGIN_WINDOW_MINUTES` in `.env`.
 
-*Evidence.* `backend/tests/test_security.py` (hashing, token tampering and expiry), `test_verification_codes.py` (expiry, attempts, resend limits), `test_password_flows.py` (sessions end after a reset or change; the same reply for known and unknown emails), `test_email_change.py`.
+*Evidence.* `backend/tests/test_password_attempts.py` (the rule; a closed key refuses even the right password and does not look at it; refused attempts are not recorded; unknown and known emails get the same answer; one address cannot lock another's sign-in; spread guessing and one address trying many accounts are closed; the window reopens a key; the Settings checks are limited per Student), `backend/tests/test_security.py` (hashing, token tampering and expiry), `test_verification_codes.py` (expiry, attempts, resend limits), `test_password_flows.py` (sessions end after a reset or change; the same reply for known and unknown emails), `test_email_change.py`.
 
 *Left over.*
-- **No limit on sign-in or current-password guesses** (issue #110). Only the budget limits (R6) and argon2's cost slow an attacker.
+- **The limits can be used against a Student.** Someone who knows an email can send 20 wrong passwords from other addresses and close that account's sign-in for 15 minutes; the tighter per-address limit stops one client doing it alone, and the Student can still use the password reset. There is no CAPTCHA and no alert to the Student about the guessing.
+- **The address is only as good as the proxy.** Behind a reverse proxy every request comes from the proxy unless `TRUST_FORWARDED_FOR=true` and the proxy sets `X-Forwarded-For`; until then the per-address limit is shared by everyone. A client with many IPv6 addresses, or a botnet, is limited only by the per-account limit.
 - **No sign-out everywhere** button other than a password change.
 - Sign-up and Change email answer `409 email_exists`, which tells someone whether an address has an account. Forgot password and reset do not.
 - With `JWT_SECRET` empty the key is random per process, so sessions end on restart; issue #87 makes the secret mandatory in production.
@@ -139,8 +141,8 @@ Nothing else leaves the stack. The database, vectors and checkpoints live in the
 
 ## 4. Gaps, in the order they matter
 
-1. No limit on sign-in and current-password attempts (R4, #110).
-2. There is no data export, and LangSmith traces are outside the app's reach (R8).
-3. Production secrets and email are not settled: `JWT_SECRET` (#87), the email provider and per-IP resend limit (#106).
-4. Security headers and CSRF protection rely on `SameSite=Lax` and the deployment's proxy; accepted as a limitation (R5).
-5. The injection defences are probabilistic and measured on a small fixed set (R1).
+1. There is no data export, and LangSmith traces are outside the app's reach (R8).
+2. Production secrets and email are not settled: `JWT_SECRET` (#87), the email provider and per-IP resend limit (#106).
+3. Security headers and CSRF protection rely on `SameSite=Lax` and the deployment's proxy; accepted as a limitation (R5).
+4. The injection defences are probabilistic and measured on a small fixed set (R1).
+5. The password limits depend on the proxy passing the real address (R4).

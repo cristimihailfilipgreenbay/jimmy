@@ -45,3 +45,23 @@ class VerificationCode(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class PasswordAttempt(Base):
+    """One wrong password, kept for the length of the attempt window (docs/security.md, R4).
+
+    A key says what was being tried: an email address or a Student, an address on its own,
+    or the two together. The email or Student is not a foreign key because an unknown
+    email is counted too, so that the answer does not tell who has an account."""
+
+    __tablename__ = "password_attempts"
+    __table_args__ = (
+        Index("ix_password_attempts_key_created_at", "key", "created_at"),
+        Index("ix_password_attempts_created_at", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    key: Mapped[str] = mapped_column(String(400))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

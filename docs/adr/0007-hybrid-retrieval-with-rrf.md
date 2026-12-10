@@ -30,3 +30,12 @@ Built as decided, plus three changes found while measuring. Scores are Ragas ove
 - A re-ranker (`RERANK_MODEL`, for example `cohere/rerank-4-pro` through OpenRouter, about $0.002 per search, a `rerank` row in the ledger) scores each passage found against the question and drops those under `RERANK_MIN_SCORE`. It raised precision (84% to 90%) but not the other scores, which is within the noise, and it adds a cost to every search, so it is **off by default**. It is worth turning on if precision matters more than cost. The workspace's OpenRouter guardrails must allow the model: `cohere/rerank-v3.5` was blocked here, the 4 models were not.
 
 Not fixed: precision on the web questions (q16, q17) is low because the Tutor also searches Notes and the Library for a topic neither has, and those passages count against it.
+
+## Web answers (2026-12-10)
+
+Asking each web question five times (`python -m eval.web`) showed that context precision there was low and steady, not luck: q16 averaged 29% and q17 44%, over 15 answers 58% in all. In the runs traced, most of the passages counted against it were ones the Tutor was shown that were not about the question: Library passages that were merely the nearest ones (a search always returns something), and Wikipedia extracts that matched a search word (the Gaia hypothesis for "endosymbiotic theory").
+
+- A Library search keeps passages up to `LIBRARY_MAX_DISTANCE` (0.62, Notes stay at 0.65). Every answerable golden question's best Library hit is at 0.51 or less, and every question the book does not cover is at 0.65 or more. A keyword match may sit 0.05 past the limit, no longer at any distance.
+- A web extract is embedded with the question and kept up to `MAX_WEB_DISTANCE` (0.62): answers measured 0.27 to 0.59, off-topic ones 0.61 and up. If the embedding call fails, every extract is kept.
+
+Over 15 answers: precision 58% to 74%, recall 100% to 97%, faithfulness 90% to 97%. A Library limit of 0.58 raised precision to 87% but cost recall (87 to 90%), because a passage that answers part of a question can sit just past the line (a sentence on chloroplasts' origin, inside a long section on their structure, at 0.61 to 0.64); 0.62 keeps it. Not tried: the re-ranker (off by default) on web extracts, and giving the Tutor the Study Space's Topics so it can go to the web first.

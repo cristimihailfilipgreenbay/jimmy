@@ -77,7 +77,7 @@ Nothing else leaves the stack. The database, vectors and checkpoints live in the
 *Evidence.* `backend/tests/test_security.py` (hashing, token tampering and expiry), `test_verification_codes.py` (expiry, attempts, resend limits), `test_password_flows.py` (sessions end after a reset or change; the same reply for known and unknown emails), `test_email_change.py`.
 
 *Left over.*
-- **No limit on sign-in or current-password guesses.** Only the budget limits (R6) and argon2's cost slow an attacker.
+- **No limit on sign-in or current-password guesses** (issue #110). Only the budget limits (R6) and argon2's cost slow an attacker.
 - **No sign-out everywhere** button other than a password change.
 - Sign-up and Change email answer `409 email_exists`, which tells someone whether an address has an account. Forgot password and reset do not.
 - With `JWT_SECRET` empty the key is random per process, so sessions end on restart; issue #87 makes the secret mandatory in production.
@@ -92,7 +92,7 @@ Nothing else leaves the stack. The database, vectors and checkpoints live in the
 
 *Evidence.* None automated: no test covers it.
 
-*Left over.* There is no CSRF token and no security headers (CSP, `X-Frame-Options`) set by the backend; the proxy in front of a deployment should add them.
+*Left over.* **A known limitation, accepted for now:** the backend sends no CSRF token and sets no security headers (CSP, `X-Frame-Options`, `Strict-Transport-Security`). Protection against cross-site requests rests on `SameSite=Lax` and on JSON-only bodies, and the headers are left to the proxy in front of a deployment. A browser that ignores `SameSite`, or a same-site attacker (another page on the same registrable domain), is not stopped by the cookie alone.
 
 ### R6. Spend and denial of service
 
@@ -129,7 +129,7 @@ Nothing else leaves the stack. The database, vectors and checkpoints live in the
 
 *Evidence.* None automated.
 
-*Left over.* **Deleting a whole Study Space leaves the LangGraph checkpoint rows** of its chats and Study Sessions behind: the checkpoint tables have no foreign key to `threads`, and `delete_space` (`app/spaces/router.py`) does not clear them. Those rows hold run state, which includes message text. **There is no account deletion** and no data export. Deleting the Student row would cascade (verification codes, Profile, Spaces), but no endpoint or screen does it. Traces already sent to LangSmith are not removed by anything in the app.
+*Left over.* **Deleting a whole Study Space leaves the LangGraph checkpoint rows** of its chats and Study Sessions behind (issue #108): the checkpoint tables have no foreign key to `threads`, and `delete_space` (`app/spaces/router.py`) does not clear them. Those rows hold run state, which includes message text. **There is no account deletion** (issue #109) and no data export. Deleting the Student row would cascade (verification codes, Profile, Spaces), but no endpoint or screen does it. Traces already sent to LangSmith are not removed by anything in the app.
 
 ## 3. Assumptions to confirm
 
@@ -139,8 +139,8 @@ Nothing else leaves the stack. The database, vectors and checkpoints live in the
 
 ## 4. Gaps, in the order they matter
 
-1. No limit on sign-in and current-password attempts (R4).
-2. Deleting a Study Space leaves checkpoint rows, and there is no account deletion or data export (R8).
+1. No limit on sign-in and current-password attempts (R4, #110).
+2. Deleting a Study Space leaves checkpoint rows (#108), and there is no account deletion (#109) or data export (R8).
 3. Production secrets and email are not settled: `JWT_SECRET` (#87), the email provider and per-IP resend limit (#106).
-4. Security headers and CSRF protection rely on the deployment's proxy (R5).
+4. Security headers and CSRF protection rely on `SameSite=Lax` and the deployment's proxy; accepted as a limitation (R5).
 5. The injection defences are probabilistic and measured on a small fixed set (R1).

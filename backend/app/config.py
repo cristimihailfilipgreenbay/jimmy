@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     guard_model: str = ""
     embedding_model: str = "openai/text-embedding-3-small"
     embedding_dimensions: int = 1536
+    # A re-ranker scores each passage a search found against the question and drops the
+    # ones under the minimum (ADR 0007). Empty: no re-ranking, no extra cost per search.
+    rerank_model: str = ""
+    rerank_min_score: float = 0.45
 
     # Every model call (chat and embeddings) gives up after this many seconds and is tried
     # again, with backoff, up to this many times when OpenRouter answers 429 or 5xx.

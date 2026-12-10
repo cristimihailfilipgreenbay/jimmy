@@ -3,8 +3,8 @@ from types import SimpleNamespace
 from app.chat.tools import relevant
 
 
-def hits(*distances):
-    return [SimpleNamespace(distance=d) for d in distances]
+def hits(*distances, keyword=False):
+    return [SimpleNamespace(distance=d, keyword=keyword) for d in distances]
 
 
 def test_far_passages_are_dropped():
@@ -23,3 +23,8 @@ def test_passages_close_to_the_best_stay():
 
 def test_no_hits():
     assert relevant([]) == []
+
+
+def test_a_passage_holding_the_questions_words_stays_however_far_it_is():
+    found = hits(0.5) + hits(0.9, keyword=True)
+    assert [h.distance for h in relevant(found)] == [0.5, 0.9]

@@ -1,11 +1,11 @@
 """Turn an uploaded file into pages of text, or reject it with a clear message."""
 
-import io
+import re
 from dataclasses import dataclass
 from pathlib import PurePath
 
-from pypdf import PdfReader
-from pypdf.errors import PyPdfError
+import pymupdf
+import pymupdf4llm
 
 MAX_BYTES = 20 * 1024 * 1024
 MAX_PAGES = 200
@@ -81,36 +81,48 @@ def _extract_text(filename: str, data: bytes, mime_type: str) -> Extracted:
 def _extract_pdf(filename: str, data: bytes) -> Extracted:
     unreadable = Rejected(422, "unreadable_document", "Jimmy could not open that PDF.")
     try:
-        reader = PdfReader(io.BytesIO(data))
-        if reader.is_encrypted and not reader.decrypt(""):
+        doc = pymupdf.open(stream=data, filetype="pdf")
+    except (pymupdf.FileDataError, pymupdf.EmptyFileError, RuntimeError, ValueError):
+        raise unreadable
+    try:
+        if doc.needs_pass and not doc.authenticate(""):
             raise Rejected(
                 422, "unreadable_document", "That PDF is password protected."
             )
-        count = len(reader.pages)
+        count = doc.page_count
         if count > MAX_PAGES:
             raise Rejected(
                 422,
                 "too_many_pages",
                 f"That PDF has {count} pages. The limit is {MAX_PAGES}.",
             )
-        pages = [
-            Page(i + 1, (p.extract_text() or "").strip())
-            for i, p in enumerate(reader.pages)
-        ]
-        meta = reader.metadata
-    except (PyPdfError, ValueError, OSError, KeyError):
-        raise unreadable
-
-    chars = sum(len(p.text) for p in pages)
-    if count == 0 or chars < MIN_CHARS_PER_PAGE * count:
-        raise Rejected(
-            422,
-            "scanned_document",
-            "This PDF looks scanned: it has no text Jimmy can read. "
-            "Upload a text version (or run OCR on it first) and try again.",
+        # The scanned check reads the plain text layer, before any layout analysis.
+        chars = sum(len(doc[i].get_text().strip()) for i in range(count))
+        if count == 0 or chars < MIN_CHARS_PER_PAGE * count:
+            raise Rejected(
+                422,
+                "scanned_document",
+                "This PDF looks scanned: it has no text Jimmy can read. "
+                "Upload a text version (or run OCR on it first) and try again.",
+            )
+        # Markdown keeps the chapter and section headings as `#` lines, which the
+        # chunker turns into a Citation's section (ADR 0007). OCR stays off: a scanned
+        # PDF is rejected above, not read by guesswork.
+        chunks = pymupdf4llm.to_markdown(
+            doc, page_chunks=True, use_ocr=False, show_progress=False
         )
-    title = (meta.title or "").strip() if meta else ""
-    author = (meta.author or "").strip() if meta else ""
+        pages = [
+            Page(i + 1, _clean_headings(c["text"]).strip())
+            for i, c in enumerate(chunks)
+        ]
+        meta = doc.metadata or {}
+    except (pymupdf.FileDataError, RuntimeError, ValueError, OSError, KeyError):
+        raise unreadable
+    finally:
+        doc.close()
+
+    title = (meta.get("title") or "").strip()
+    author = (meta.get("author") or "").strip()
     return Extracted(
         title=title or PurePath(filename).stem,
         author=author or None,
@@ -118,3 +130,11 @@ def _extract_pdf(filename: str, data: bytes) -> Extracted:
         page_count=count,
         pages=pages,
     )
+
+
+_BOLD_HEADING = re.compile(r"^(#{1,6}\s+)\*\*(.+?)\*\*\s*$", re.MULTILINE)
+
+
+def _clean_headings(markdown: str) -> str:
+    """`## **7.2 Glycolysis**` -> `## 7.2 Glycolysis`: the bold marks are not part of the title."""
+    return _BOLD_HEADING.sub(r"\1\2", markdown)

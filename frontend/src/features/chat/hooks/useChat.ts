@@ -4,6 +4,7 @@ import { errorMessage } from '@/lib/http'
 import type { ToolPill } from '../components/AnswerMessage'
 import type { ConflictCardState } from '../components/ConflictCard'
 import { useResumeThread } from '../queries/useResumeThread'
+import { contextKey } from '../queries/useCompact'
 import { useSendMessage } from '../queries/useSendMessage'
 import { messagesKey, threadsKey, useCreateThread, useMessages } from '../queries/useThreads'
 import type { Citation, ConflictDecision, StreamEvent } from '../schemas/chat'
@@ -96,6 +97,7 @@ export function useChat(studentId: string, spaceId: string, threadId: string | u
     if (id) {
       await qc.invalidateQueries({ queryKey: messagesKey(id) })
       await qc.invalidateQueries({ queryKey: threadsKey(studentId, spaceId) })
+      await qc.invalidateQueries({ queryKey: contextKey(id) })
     }
     run.current = null
     setPending(null)

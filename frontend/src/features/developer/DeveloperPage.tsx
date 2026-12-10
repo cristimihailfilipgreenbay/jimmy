@@ -183,7 +183,6 @@ export function DeveloperPage() {
       <UsageTable
         studentId={student.id}
         settings={settings}
-        onShowUsage={(show_usage) => update.mutate({ show_usage })}
         onDailyLimit={(daily_limit_usd) => update.mutate({ daily_limit_usd })}
       />
     </main>

@@ -12,7 +12,7 @@ import type { profileSchema } from '@/features/settings/schemas/settings'
 import type { settingsSchema, usageSchema } from '@/features/developer/schemas/developer'
 import type { spaceSchema, spacesPageSchema } from '@/features/spaces/schemas/space'
 import type { packsPageSchema, shelfPageSchema, libraryStateSchema } from '@/features/library/schemas/library'
-import type { feedbackSchema, messagesPageSchema, streamEventSchema, threadItemSchema, threadSchema, threadsPageSchema } from '@/features/chat/schemas/chat'
+import type { contextSchema, feedbackSchema, messagesPageSchema, streamEventSchema, threadItemSchema, threadSchema, threadsPageSchema } from '@/features/chat/schemas/chat'
 import type { answerOutSchema, historySchema, pastSessionsSchema, recapSchema, sessionSchema, weakTopicsPageSchema } from '@/features/study/schemas/study'
 import type { documentSchema } from '@/features/notes/schemas/document'
 import type { deckPageSchema, draftsPageSchema } from '@/features/flashcards/schemas/flashcards'
@@ -29,6 +29,7 @@ export type Contract = [
   Expect<Same<z.infer<typeof profileSchema>, Api['ProfileOut']>>,
   Expect<Same<z.infer<typeof settingsSchema>, Api['SettingsOut']>>,
   Expect<Same<z.infer<typeof usageSchema>, Api['UsageOut']>>,
+  Expect<Same<z.infer<typeof contextSchema>, Api['ContextOut']>>,
   Expect<Same<z.infer<typeof spaceSchema>, Api['SpaceOut']>>,
   Expect<Same<z.infer<typeof spacesPageSchema>, Api['SpacesPage']>>,
   Expect<Same<z.infer<typeof packsPageSchema>, Api['CursorPage_PackOut_']>>,

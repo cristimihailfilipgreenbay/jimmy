@@ -74,7 +74,16 @@ export function Composer({ spaceName, busy, empty, onSend, onStop }: { spaceName
         )}
       </form>
       <p className="mt-1.5 hidden text-center text-[11px] text-muted-foreground md:block">
-        Enter to send · Shift+Enter for a new line · every statement shows its source
+        Enter to send · Shift+Enter for a new line ·{' '}
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => onSend('/compact')}
+          className="font-mono underline decoration-dotted underline-offset-2 enabled:hover:text-foreground disabled:opacity-50"
+        >
+          /compact
+        </button>{' '}
+        summarises earlier messages · every statement shows its source
       </p>
     </div>
   )

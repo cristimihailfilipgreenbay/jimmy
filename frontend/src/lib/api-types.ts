@@ -880,6 +880,48 @@ export interface paths {
         patch: operations["rename_thread_threads__thread_id__patch"];
         trace?: never;
     };
+    "/threads/{thread_id}/compact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compact Thread
+         * @description Replace the older messages of a long chat by a Conversation summary, when the
+         *     Student asks (the `/compact` command or the button). The last messages stay.
+         */
+        post: operations["compact_thread_threads__thread_id__compact_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threads/{thread_id}/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Thread Context
+         * @description How full the Tutor model's context window is for this chat, and whether the Student
+         *     can summarise the older messages (the chat offers it past `COMPACTION_THRESHOLD`).
+         */
+        get: operations["thread_context_threads__thread_id__context_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/threads/{thread_id}/messages": {
         parameters: {
             query?: never;
@@ -1117,6 +1159,24 @@ export interface components {
             other: components["schemas"]["CitationOut"];
             /** Topic */
             topic: string;
+        };
+        /**
+         * ContextOut
+         * @description How full the model's context window is for a chat.
+         */
+        ContextOut: {
+            /** Compactable */
+            compactable: boolean;
+            /** Model */
+            model: string;
+            /** Summarised */
+            summarised: boolean;
+            /** Threshold Tokens */
+            threshold_tokens: number;
+            /** Used Tokens */
+            used_tokens: number;
+            /** Window Tokens */
+            window_tokens: number;
         };
         /** CostEvent */
         CostEvent: {
@@ -1627,6 +1687,11 @@ export interface components {
              * @enum {string}
              */
             role: "user" | "assistant";
+            /**
+             * Summarised Through
+             * @default false
+             */
+            summarised_through?: boolean;
             /** Tokens In */
             tokens_in: number | null;
             /** Tokens Out */
@@ -1952,8 +2017,6 @@ export interface components {
             daily_limit_usd?: number | null;
             /** Max Tokens */
             max_tokens?: number | null;
-            /** Show Usage */
-            show_usage?: boolean | null;
             /** Temperature */
             temperature?: number | null;
             /** Tools */
@@ -1977,8 +2040,6 @@ export interface components {
             max_daily_limit_usd: number;
             /** Max Tokens */
             max_tokens: number;
-            /** Show Usage */
-            show_usage: boolean;
             /** Spent Today Usd */
             spent_today_usd: number;
             /** Temperature */
@@ -2421,6 +2482,7 @@ export interface components {
         UsageOut: {
             /** Calls */
             calls: number;
+            context: components["schemas"]["ContextOut"] | null;
             /** Daily Limit Usd */
             daily_limit_usd: number;
             /** Items */
@@ -4568,6 +4630,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThreadItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compact_thread_threads__thread_id__compact_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: {
+                jimmy_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    thread_context_threads__thread_id__context_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: {
+                jimmy_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextOut"];
                 };
             };
             /** @description Validation Error */

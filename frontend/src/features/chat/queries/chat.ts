@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { ApiError, CONTRACT_MESSAGE, reportContractError, request, requestStream, requestVoid } from '@/lib/http'
 import { pageQuery } from '@/lib/pagination'
-import { MESSAGES_PAGE, THREADS_PAGE, feedbackSchema, messagesPageSchema, storedConflictSchema, threadItemSchema, threadsPageSchema, streamEventSchema, threadSchema, type ConflictDecision, type Rating, type StreamEvent } from '../schemas/chat'
+import { MESSAGES_PAGE, THREADS_PAGE, contextSchema, feedbackSchema, messagesPageSchema, storedConflictSchema, threadItemSchema, threadsPageSchema, streamEventSchema, threadSchema, type ConflictDecision, type Rating, type StreamEvent } from '../schemas/chat'
 
 /** A page of the Space's chats, the most recently active first. */
 export const listThreads = (spaceId: string, cursor: string | null) => request(`/spaces/${spaceId}/threads${pageQuery(cursor, { limit: THREADS_PAGE })}`, threadsPageSchema)
@@ -74,3 +74,8 @@ export const forgetConflict = (spaceId: string, id: string) => requestVoid(`/spa
 export const rateAnswer = (messageId: string, rating: Rating, comment?: string) =>
   request(`/messages/${messageId}/feedback`, feedbackSchema, { method: 'POST', body: JSON.stringify({ rating, comment }) })
 export const clearRating = (messageId: string) => requestVoid(`/messages/${messageId}/feedback`, { method: 'DELETE' }).then(() => null)
+
+/** How full the model's context window is for a chat. */
+export const threadContext = (threadId: string) => request(`/threads/${threadId}/context`, contextSchema)
+/** Replace the older messages by a Conversation summary; only when the Student asked. */
+export const compactThread = (threadId: string) => request(`/threads/${threadId}/compact`, contextSchema, { method: 'POST' })

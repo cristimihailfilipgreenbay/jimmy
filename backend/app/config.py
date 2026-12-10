@@ -49,6 +49,14 @@ class Settings(BaseSettings):
     model_timeout_seconds: float = 60
     model_max_retries: int = 2
 
+    # A chat is compacted (older messages replaced by a Conversation summary) once its
+    # history passes this share of the Tutor model's context window; the last
+    # `compaction_keep_messages` messages stay word for word. `default_context_window` is
+    # used when OpenRouter does not say what the model's window is.
+    compaction_threshold: float = 0.6
+    compaction_keep_messages: int = 6
+    default_context_window: int = 128_000
+
     # Daily limits in US dollars, counted from the model-call ledger from midnight UTC
     # (ADR 0006). The first is each Student's (they may lower theirs, not raise it), the
     # second is the whole app's. 0 means no limit.

@@ -53,3 +53,9 @@ export const changePasswordSchema = z.object({
   current: z.string().min(1, 'Enter your current password.'),
   password: newPasswordSchema,
 })
+
+// Mirrors the backend's ChangeEmailIn.
+export const changeEmailSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, 'Enter your current password.'),
+})

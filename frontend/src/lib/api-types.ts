@@ -4,6 +4,29 @@
  */
 
 export interface paths {
+    "/auth/change-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Email
+         * @description Email a code to the new address. The account keeps its old address, and signing in
+         *     with it works, until the code is entered (`/auth/confirm-email-change`).
+         *
+         *     Asking again sends a new code, under the usual resend limits.
+         */
+        post: operations["change_email_auth_change_email_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/change-password": {
         parameters: {
             query?: never;
@@ -18,6 +41,27 @@ export interface paths {
          * @description Change the password and sign every other session out; this device stays signed in.
          */
         post: operations["change_password_auth_change_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/confirm-email-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Email Change
+         * @description Enter the code sent to the new address: the account switches to it, and the old
+         *     address gets a notice.
+         */
+        post: operations["confirm_email_change_auth_confirm_email_change_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1166,6 +1210,16 @@ export interface components {
             /** Was Edited */
             was_edited: boolean;
         };
+        /** ChangeEmailIn */
+        ChangeEmailIn: {
+            /**
+             * New Email
+             * Format: email
+             */
+            new_email: string;
+            /** Password */
+            password: string;
+        };
         /** ChangePasswordIn */
         ChangePasswordIn: {
             /** Current Password */
@@ -1227,6 +1281,11 @@ export interface components {
              * @default null
              */
             url?: string | null;
+        };
+        /** ConfirmEmailChangeIn */
+        ConfirmEmailChangeIn: {
+            /** Code */
+            code: string;
         };
         /** ConflictOut */
         ConflictOut: {
@@ -2740,6 +2799,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    change_email_auth_change_email_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                jimmy_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeEmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     change_password_auth_change_password_post: {
         parameters: {
             query?: never;
@@ -2761,6 +2853,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_email_change_auth_confirm_email_change_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                jimmy_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmEmailChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentOut"];
+                };
             };
             /** @description Validation Error */
             422: {

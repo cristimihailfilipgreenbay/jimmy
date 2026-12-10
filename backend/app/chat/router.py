@@ -40,7 +40,7 @@ from app.chat.schemas import (
 )
 from app.chat.titles import clean_custom_title, trim_title
 from app.chat.tools import RunSources
-from app.checkpointer import get_checkpointer
+from app.checkpointer import delete_checkpoints, get_checkpointer
 from app.conflicts.service import DECISIONS
 from app.db import SessionDep
 from app.errors import ApiError
@@ -162,8 +162,8 @@ def delete_thread(thread: ThreadDep, session: SessionDep):
     thread_id = thread.id
     session.delete(thread)
     session.commit()
-    # What the run saved at its pauses goes with it.
-    get_checkpointer().delete_thread(str(thread_id))
+    # What the run saved at its pauses goes with it, a paused turn's included.
+    delete_checkpoints([thread_id])
     return Response(status_code=204)
 
 

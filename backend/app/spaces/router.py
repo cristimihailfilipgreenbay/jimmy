@@ -15,6 +15,7 @@ from app.pagination import (
     decode_cursor,
     next_cursor,
 )
+from app.spaces import service as space_service
 from app.spaces.dependencies import get_owned_space
 from app.spaces.models import Space
 from app.spaces.schemas import (
@@ -158,6 +159,5 @@ def update_space(
 @router.delete("/spaces/{space_id}", status_code=204)
 def delete_space(space_id: uuid.UUID, session: SessionDep, student: StudentDep):
     """Cascades to everything the Space owns through foreign keys (ON DELETE CASCADE)."""
-    session.delete(get_owned_space(session, student, space_id))
-    session.commit()
+    space_service.delete_space(session, get_owned_space(session, student, space_id))
     return Response(status_code=204)

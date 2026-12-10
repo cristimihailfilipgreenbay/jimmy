@@ -5,6 +5,8 @@ export const studentSchema = z.object({
   id: z.uuid(),
   display_name: z.string().nullable(),
   email: z.string(),
+  // False until the emailed code is entered; the app is closed until then.
+  email_verified: z.boolean(),
   // False until onboarding is finished.
   onboarded: z.boolean(),
 })
@@ -26,3 +28,11 @@ export const signInSchema = z.object({
 })
 
 export const forgotPasswordSchema = z.object({ email: emailSchema })
+
+// Six digits; the server also counts anything else as a wrong guess.
+export const verifyEmailSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Enter the 6 digits from the email.'),
+})

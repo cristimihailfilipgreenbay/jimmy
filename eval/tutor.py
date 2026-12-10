@@ -6,7 +6,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from langchain_core.messages import AIMessage, HumanMessage
-
 from sqlalchemy.orm import Session
 
 from app.chat.agent import build_agent

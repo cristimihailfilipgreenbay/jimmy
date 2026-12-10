@@ -1,8 +1,26 @@
 # Jimmy
 
-An AI study tutor for university students, built with FastAPI, LangGraph and React. This README is for developers: how to get the project running and where things live. For what Jimmy is and does, start with [docs/overview.md](docs/overview.md).
+An AI study tutor for university students, built with FastAPI, LangGraph and React. You create a **Study Space** for each subject, upload your own **Notes**, and talk to a tutor that answers from that material, quizzes you and remembers which **Topics** you struggle with.
 
-> **Status:** every feature in [docs/Features.md](docs/Features.md) is built except the Reading settings. What is built, by issue, is in [docs/build-status.md](docs/build-status.md). For what Jimmy does, see [docs/overview.md](docs/overview.md); to try it, follow the [demo](#demo) below.
+> **Status:** every feature in [docs/Features.md](docs/Features.md) is built except the Reading settings. What is built, by issue, is in [docs/build-status.md](docs/build-status.md). To try it, follow [Getting started](#getting-started) and then the [demo](#demo).
+
+## Goal
+
+Give a student a tutor that works from their own course material, says where every statement comes from, asks when it is unsure, and tests them on what they find hard.
+
+## The problem
+
+Students study from their own lecture notes and PDFs, and a general chatbot has not read those. It mixes in knowledge it cannot cite, sounds just as confident when it is wrong, and forgets what you find hard. With several subjects the material and the progress blur together, and you cannot tell which statements come from your course and which the model made up.
+
+## How it works
+
+1. **Set up a Study Space** per subject, for example Biology. Each one is kept apart from the others: Biology never mixes with Physics.
+2. **Upload Notes** (PDF, Markdown or text). Jimmy reads them, proposes Topics, and you approve or rename them. You can also switch on a **Subject Library**, open-licensed textbook chapters for the subject.
+3. **Ask questions.** The Tutor is an agent: it looks in your Notes, then the library, and if that is not enough it searches Wikipedia and the web. Every paragraph is cited (document and page) or labelled as the Tutor's own general knowledge, so you can see what your course says and what it does not.
+4. **It asks you when it is unsure.** When your Notes contradict the textbook (a **Conflict**), when a grade is borderline (a **Dispute**), and before it saves a web **Finding** as Learned Material, which stays out of quizzes until you approve it.
+5. **Practise.** Quick Quizzes, Short Quizzes, Essays and Tests; Topics you keep getting wrong become Weak Topics and come up more often. Make **Flashcards** from your sources and review them before they are saved.
+
+The longer version, with the four kinds of source, is in [docs/overview.md](docs/overview.md); the architecture is in [docs/architecture.md](docs/architecture.md).
 
 ## Stack
 
@@ -10,29 +28,31 @@ Python, FastAPI, SQLAlchemy and Alembic, LangChain and LangGraph, LangSmith, Ope
 
 ## Prerequisites
 
-- Docker with Docker Compose
-- An [OpenRouter](https://openrouter.ai) API key (chat and embeddings)
-- A [Tavily](https://tavily.com) API key (web search)
-- A [LangSmith](https://smith.langchain.com) API key (tracing)
+- Docker with Docker Compose. Nothing else is needed to run the app.
+- An [OpenRouter](https://openrouter.ai) API key. It is needed for everything a model does: chat, Quizzes, Flashcards and indexing Notes (embeddings). Without it the app starts and you can sign up, but nothing that calls a model works.
+- Optional: a [Tavily](https://tavily.com) API key (web search; without it Jimmy searches Wikipedia only) and a [LangSmith](https://smith.langchain.com) API key (tracing; without it nothing is traced).
+- Optional, to run the frontend checks on your machine: Node 24.
 
 ## Getting started
 
 Run these from the project folder.
 
 ```bash
-cp .env.example .env     # then add the three API keys here or export them in your shell
+cp .env.example .env     # then put your API keys in .env (or export them in your shell)
 docker compose up -d
 ```
 
-The API keys (`OPENROUTER_API_KEY`, `TAVILY_API_KEY`, `LANGSMITH_API_KEY`) are taken from your shell environment if they are exported there, and otherwise from `.env`. Export them or put them in `.env`, but never commit `.env`. Then open the app at <http://localhost:5173> (`FRONTEND_PORT`); the API is at <http://localhost:8000> (`BACKEND_PORT`).
+The first run builds the images, which takes a few minutes. The API keys (`OPENROUTER_API_KEY`, `TAVILY_API_KEY`, `LANGSMITH_API_KEY`) are read from your shell if they are exported there, and otherwise from `.env`. Never commit `.env`. Then open the app at <http://localhost:5173> (`FRONTEND_PORT`); the API is at <http://localhost:8000> (`BACKEND_PORT`).
 
-`docker compose up -d` starts four services in the background: `db` (Postgres with pgvector), `mailpit` (catches the emails the app sends), `backend` (FastAPI) and `frontend` (React dev server). The backend applies database migrations when it starts.
+`docker compose up -d` starts four services in the background: `db` (Postgres with pgvector), `mailpit` (catches the emails the app sends), `backend` (FastAPI) and `frontend` (React dev server). The backend applies database migrations when it starts. There is no email provider to set up: sign up in the app and read the 6-digit code in Mailpit at <http://localhost:8025> (`MAILPIT_PORT`).
+
+If a port is already in use on your machine, change `FRONTEND_PORT`, `BACKEND_PORT`, `POSTGRES_PORT` or `MAILPIT_PORT` in `.env` and run `docker compose up -d` again.
 
 Useful commands:
 
 ```bash
 docker compose logs -f backend   # follow a service's logs
-docker compose ps                # check that all three are running
+docker compose ps                # check that all four are running
 docker compose down              # stop everything (add -v to also delete the database volume)
 ```
 
@@ -59,7 +79,13 @@ All settings come from `.env`. See `.env.example` for the full list and defaults
 | `BACKGROUND_MODEL` | Cheaper model for background work |
 | `GUARD_MODEL` | Classifier for the input guard and injection scan (empty: `BACKGROUND_MODEL`) |
 | `EMBEDDING_MODEL` | Embedding model (default `openai/text-embedding-3-small`); locked once documents are indexed |
-| `DATABASE_URL` | Postgres connection (set by Compose by default) |
+| `RERANK_MODEL` | Optional re-ranker for search results (empty: off) |
+| `DAILY_LIMIT_USD`, `GLOBAL_DAILY_LIMIT_USD` | Daily spending limits per Student and for the whole app (0: no limit) |
+| `JWT_SECRET` | Signs the session cookie; empty means a random one, and everyone is signed out on each restart |
+| `LOGIN_ATTEMPTS`, `LOGIN_ATTEMPTS_PER_ACCOUNT`, `LOGIN_ATTEMPTS_PER_IP`, `LOGIN_WINDOW_MINUTES` | Limits on wrong passwords |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_STARTTLS`, `SMTP_FROM` | Email; the default is Mailpit |
+| `FRONTEND_PORT`, `BACKEND_PORT`, `POSTGRES_PORT`, `MAILPIT_PORT` | Ports published on your machine |
+| `DATABASE_URL` | Postgres connection for running the backend outside Docker (Compose builds its own) |
 
 Never commit `.env`.
 
@@ -67,11 +93,13 @@ Never commit `.env`.
 
 ```
 jimmy/
-├── backend/            FastAPI app, graphs, tools, middleware, migrations, tests
+├── backend/            FastAPI app, graphs, tools, migrations, tests
 ├── frontend/           React app
 ├── eval/               golden set, Ragas run, report
-├── data/seed/          demo data download target (not committed)
+├── data/sample-notes/  files to upload when trying the app
+├── data/seed/          Subject Library download target (not committed)
 ├── docs/
+├── .github/workflows/  CI
 ├── docker-compose.yml
 ├── .env.example
 └── LICENSE
@@ -79,10 +107,10 @@ jimmy/
 
 ## Demo
 
-A walk-through for a reviewer, about 15 minutes. It needs the three API keys and the seed command above (run it once before you start).
+A walk-through for a reviewer, about 15 minutes. It needs the OpenRouter key (step 8 also needs Tavily, and step 13 a LangSmith key) and the seed command above (run it once before you start).
 
-1. **Sign up** at <http://localhost:5173>, read the 6-digit code in Mailpit at <http://localhost:8025> (`MAILPIT_PORT`) and enter it, then finish the five onboarding steps (the app stays closed until you do).
-2. **Create two Study Spaces,** "Biology" and "Physics". Open Biology.
+1. **Sign up** at <http://localhost:5173>, read the 6-digit code in Mailpit at <http://localhost:8025> (`MAILPIT_PORT`) and enter it, then finish the five onboarding steps (the app stays closed until you do). When it asks for your subjects, add "Biology" and "Physics"; each becomes a Study Space.
+2. **Open Biology.**
 3. **Upload Notes.** On the Space dashboard add the files in `data/sample-notes/` (`cell-respiration.md`, `membrane-transport.md`, `photosynthesis.txt`, `photosynthesis.pdf`). Jimmy extracts Topics; review them (approve, rename, merge).
 4. **Switch on the Subject Library.** On the Subject Library card add *Biology 2e*. In Physics add *College Physics 2e*.
 5. **Ask from your Notes.** In Chat (Biology): "How many sodium and potassium ions does the sodium-potassium pump move for each ATP?" The answer cites your Notes with document and page.
@@ -93,7 +121,7 @@ A walk-through for a reviewer, about 15 minutes. It needs the three API keys and
 10. **Be tested.** Open Study. The Quick Quiz is multiple choice; Short Quiz and Essay have their own cards, and the Test mixes all three. Take a Quick Quiz on the Space. Answer a few questions wrongly on purpose: the Topic appears on the Weak topics tab and is picked more often. Write a borderline short answer and, if the grader is unsure, dispute or accept the grade.
 11. **Make Flashcards.** Ask the Tutor to make flashcards, review the draft (approve, edit, reject), then study the deck.
 12. **Give feedback.** Rate answers 👍/👎; give "Too long" three times and Jimmy proposes a shorter answer style for you to approve.
-13. **Look inside.** Open Settings > Developer: change model, temperature and tool switches, and see the tokens and estimated cost under each answer. Traces are in LangSmith.
+13. **Look inside.** Open Settings > Developer: change model, temperature and tool switches, and see your usage and its estimated cost. Traces are in LangSmith.
 14. **Read the evaluation.** [eval/report.md](eval/report.md) is the report from the last run (see below).
 
 ## Examples
@@ -139,9 +167,9 @@ The same checks run in GitHub Actions on every pull request.
 
 ## Known limits
 
-- Scanned PDFs are rejected (no OCR); search is vector only, with no keyword search.
+- Scanned PDFs are rejected (no OCR).
 - Flashcards have no spaced-repetition scheduling: Again and Hard flip the card back, Got it moves on (see [docs/design.md](docs/design.md)).
-- It runs locally for one Student per browser; there is no password reset by email and no hosted deployment.
+- It runs locally with Docker Compose; there is no hosted deployment. Emails go to Mailpit unless you set an SMTP server in `.env`.
 - The guardrail classifier is a general model. When it cannot be reached or its reply cannot be used, a message is held back (a retry message is shown) and the passages are not used (ADR 0005), so a flaky guard model blocks a Student.
 - Answers depend on the chosen model; the evaluation shows weak spots, for example some web answers have low faithfulness and context precision.
 - The embedding model is locked once chunks exist.
@@ -154,7 +182,7 @@ The same checks run in GitHub Actions on every pull request.
 - OCR for scanned Notes.
 - A dedicated safety model for the guards when the workspace allows one (set `GUARD_MODEL`).
 - Run the evaluation in CI on a schedule (it costs real model calls), and grow the golden set with off-topic cases.
-- Hosted deployment with email password reset.
+- Hosted deployment, with a real email provider.
 
 ## Working on it
 

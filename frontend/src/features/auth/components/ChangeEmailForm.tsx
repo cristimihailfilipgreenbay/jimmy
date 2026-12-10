@@ -73,7 +73,7 @@ export function ChangeEmailForm({ onDone, onCancel }: { onDone: () => void; onCa
             <Button type="button" variant="ghost" onClick={onCancel}>
               Cancel
             </Button>
-            <Button type="submit" disabled={ask.isPending} disabledReason="Sending…" aria-busy={ask.isPending}>
+            <Button type="submit" disabled={ask.isPending || !email.trim() || !password} disabledReason={ask.isPending ? 'Sending…' : 'Enter the new email and your current password.'} aria-busy={ask.isPending}>
               {ask.isPending ? (
                 <>
                   <LoaderCircle className="animate-spin" /> Sending…
@@ -124,7 +124,7 @@ export function ChangeEmailForm({ onDone, onCancel }: { onDone: () => void; onCa
           <Button type="button" variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
-          <Button type="submit" disabled={confirm.isPending} disabledReason="Checking…" aria-busy={confirm.isPending}>
+          <Button type="submit" disabled={confirm.isPending || !code} disabledReason={confirm.isPending ? 'Checking…' : 'Enter the 6-digit code.'} aria-busy={confirm.isPending}>
             {confirm.isPending ? (
               <>
                 <LoaderCircle className="animate-spin" /> Checking…

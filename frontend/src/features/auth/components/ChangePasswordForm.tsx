@@ -50,7 +50,7 @@ export function ChangePasswordForm({ onDone, onCancel }: { onDone: () => void; o
           <Button type="button" variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
-          <Button type="submit" disabled={change.isPending} disabledReason="Saving…" aria-busy={change.isPending}>
+          <Button type="submit" disabled={change.isPending || !current || !password} disabledReason={change.isPending ? 'Saving…' : 'Enter your current and new password.'} aria-busy={change.isPending}>
             {change.isPending ? (
               <>
                 <LoaderCircle className="animate-spin" /> Saving…

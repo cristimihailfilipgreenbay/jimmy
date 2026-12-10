@@ -47,7 +47,7 @@ export function DeleteAccountDialog({ open, onOpenChange }: { open: boolean; onO
           <PasswordField id="delete-password" label="Current password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} error={error} />
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <Button type="submit" variant="destructive" disabled={remove.isPending} disabledReason="Deleting…" aria-busy={remove.isPending}>
+            <Button type="submit" variant="destructive" disabled={remove.isPending || !password} disabledReason={remove.isPending ? 'Deleting…' : 'Enter your current password.'} aria-busy={remove.isPending}>
               {remove.isPending ? (
                 <>
                   <LoaderCircle className="animate-spin" /> Deleting…

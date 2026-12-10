@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Info } from 'lucide-react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { AuthShell } from './components/AuthShell'
 import { AuthTabs, type AuthMode } from './components/AuthTabs'
@@ -13,6 +14,8 @@ export function AuthPage() {
   const mode: AuthMode = useLocation().pathname === '/sign-up' ? 'sign-up' : 'sign-in'
   const { data, isPending } = useMe()
   const [forgot, setForgot] = useState(false)
+  // Set after a reset, so the sign-in screen says why the Student is back here.
+  const [passwordReset, setPasswordReset] = useState(false)
   if (isPending) return null
   if (data) return <Navigate to={signedInHome(data)} replace />
 
@@ -20,7 +23,13 @@ export function AuthPage() {
   return (
     <AuthShell>
       {forgot ? (
-        <ForgotPasswordForm onBack={() => setForgot(false)} />
+        <ForgotPasswordForm
+          onBack={() => setForgot(false)}
+          onDone={() => {
+            setForgot(false)
+            setPasswordReset(true)
+          }}
+        />
       ) : (
         <>
           <div className="mb-6 text-center">
@@ -29,6 +38,12 @@ export function AuthPage() {
               {up ? 'Email and password now, the rest together after.' : 'Sign in to pick up where you left off.'}
             </p>
           </div>
+          {passwordReset && (
+            <p role="status" className="mb-4 flex items-start gap-2 rounded-md border bg-muted p-3 text-sm">
+              <Info className="mt-0.5 size-4 flex-none" aria-hidden />
+              Your password was changed. Sign in with the new one.
+            </p>
+          )}
           <AuthTabs mode={mode} />
           <div key={mode} className="animate-in fade-in slide-in-from-bottom-1 duration-200 motion-reduce:animate-none">
             {up ? <SignUpForm /> : <SignInForm onForgot={() => setForgot(true)} />}

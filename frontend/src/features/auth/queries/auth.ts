@@ -15,3 +15,12 @@ export const verifyEmail = (body: { code: string }) =>
   request('/auth/verify-email', studentSchema, { method: 'POST', body: JSON.stringify(body) })
 
 export const resendCode = () => requestVoid('/auth/resend-code', { method: 'POST' })
+
+export const forgotPassword = (body: { email: string }) =>
+  requestVoid('/auth/forgot-password', { method: 'POST', body: JSON.stringify(body) })
+
+export const resetPassword = (body: { email: string; code: string; new_password: string }) =>
+  requestVoid('/auth/reset-password', { method: 'POST', body: JSON.stringify(body) })
+
+export const changePassword = (body: { current_password: string; new_password: string }) =>
+  requestVoid('/auth/change-password', { method: 'POST', body: JSON.stringify(body) })

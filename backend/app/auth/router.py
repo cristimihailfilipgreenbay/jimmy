@@ -5,19 +5,26 @@ from fastapi import APIRouter, Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.auth.mailer import MailerDep, MailError
-from app.auth.schemas import SignInIn, SignUpIn, VerifyEmailIn
+from app.auth.mailer import MailerDep, MailError, send_notice
+from app.auth.schemas import (
+    ChangePasswordIn,
+    ForgotPasswordIn,
+    ResetPasswordIn,
+    SignInIn,
+    SignUpIn,
+    VerifyEmailIn,
+)
 from app.auth.security import (
     DUMMY_HASH,
     create_token,
     hash_password,
     verify_password,
 )
-from app.auth.verification import SIGNUP, send_code, verify_code
+from app.auth.verification import RESET, SIGNUP, send_code, verify_code
 from app.config import get_settings, session_secret
 from app.db import SessionDep
 from app.errors import ApiError
-from app.students.dependencies import SESSION_COOKIE, SignedInStudentDep
+from app.students.dependencies import SESSION_COOKIE, SignedInStudentDep, StudentDep
 from app.students.models import Student
 from app.students.schemas import StudentOut
 
@@ -31,7 +38,7 @@ def _start_session(response: Response, student: Student, remember: bool = True) 
     hours = settings.session_hours if remember else settings.short_session_hours
     response.set_cookie(
         SESSION_COOKIE,
-        create_token(student.id, session_secret(), hours),
+        create_token(student.id, session_secret(), hours, student.token_version),
         # Without max_age the browser drops the cookie when it closes.
         max_age=hours * 3600 if remember else None,
         httponly=True,
@@ -115,6 +122,79 @@ def resend_code(session: SessionDep, student: SignedInStudentDep, mailer: Mailer
             "We couldn’t send the email just now. Please try again in a moment.",
         )
     return Response(status_code=204)
+
+
+@router.post("/forgot-password", status_code=204)
+def forgot_password(body: ForgotPasswordIn, session: SessionDep, mailer: MailerDep):
+    """Email a reset code. The reply is the same whether or not the email has an account,
+    so this cannot be used to find out who is signed up."""
+    student = session.scalar(select(Student).where(Student.email == body.email.lower()))
+    if student is not None:
+        try:
+            send_code(session, mailer, student, RESET)
+        except (ApiError, MailError):
+            # Too soon, or the mail server is down: not told, for the same reason.
+            log.exception("Could not send the reset code")
+    return Response(status_code=204)
+
+
+def _bad_reset_code() -> ApiError:
+    return ApiError(
+        400,
+        "code_invalid",
+        "That code isn’t right or has expired. Check it, or ask for a new one.",
+    )
+
+
+@router.post("/reset-password", status_code=204)
+def reset_password(body: ResetPasswordIn, session: SessionDep, mailer: MailerDep):
+    """Set a new password with the emailed code and sign every session out.
+
+    Every way the code can fail, and an email with no account, gets the same answer."""
+    student = session.scalar(select(Student).where(Student.email == body.email.lower()))
+    if student is None:
+        raise _bad_reset_code()
+    try:
+        verify_code(session, student, body.code, RESET)
+    except ApiError:
+        raise _bad_reset_code()
+    student.password_hash = hash_password(body.new_password)
+    student.token_version += 1
+    # The code proves the Student reads this address.
+    student.email_verified_at = student.email_verified_at or datetime.now(UTC)
+    session.commit()
+    send_notice(mailer, student.email, *_password_changed_notice())
+    return Response(status_code=204)
+
+
+@router.post("/change-password", status_code=204)
+def change_password(
+    body: ChangePasswordIn,
+    response: Response,
+    session: SessionDep,
+    student: StudentDep,
+    mailer: MailerDep,
+):
+    """Change the password and sign every other session out; this device stays signed in."""
+    if not verify_password(body.current_password, student.password_hash):
+        raise ApiError(400, "wrong_password", "That isn’t your current password.")
+    student.password_hash = hash_password(body.new_password)
+    student.token_version += 1
+    session.commit()
+    _start_session(response, student)
+    send_notice(mailer, student.email, *_password_changed_notice())
+    response.status_code = 204
+    return response
+
+
+def _password_changed_notice() -> tuple[str, str]:
+    subject = "Your Jimmy password was changed"
+    body = (
+        "The password for your Jimmy account was just changed, and every other "
+        "device was signed out.\n\nIf this was not you, reset your password now "
+        "from the sign-in page.\n"
+    )
+    return subject, body
 
 
 @router.get("/me", response_model=StudentOut)

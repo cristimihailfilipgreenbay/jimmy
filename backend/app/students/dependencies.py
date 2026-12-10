@@ -19,9 +19,10 @@ def signed_in_student(
 
     Only the routes a new Student needs before the app opens use this one: who am I,
     enter the code, ask for another code. Everything else uses `current_student`."""
-    student_id = read_token(token, session_secret()) if token else None
-    student = session.get(Student, student_id) if student_id else None
-    if student is None:
+    claims = read_token(token, session_secret()) if token else None
+    student = session.get(Student, claims.student_id) if claims else None
+    # A token from before the last reset or password change is no longer good.
+    if student is None or claims is None or claims.version != student.token_version:
         raise ApiError(401, "unauthenticated", "Sign in to continue.")
     return student
 

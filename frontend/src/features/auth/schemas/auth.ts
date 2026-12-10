@@ -36,3 +36,20 @@ export const verifyEmailSchema = z.object({
     .trim()
     .regex(/^\d{6}$/, 'Enter the 6 digits from the email.'),
 })
+
+const newPasswordSchema = z.string().min(8, 'Use at least 8 characters.').max(128, 'Use 128 characters or fewer.')
+
+// Mirrors the backend's ResetPasswordIn (the email is kept from the first step).
+export const resetPasswordSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Enter the 6 digits from the email.'),
+  password: newPasswordSchema,
+})
+
+// Mirrors the backend's ChangePasswordIn.
+export const changePasswordSchema = z.object({
+  current: z.string().min(1, 'Enter your current password.'),
+  password: newPasswordSchema,
+})

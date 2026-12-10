@@ -57,3 +57,8 @@ reportArgumentType = false
 reportIndexIssue = false
 reportCallIssue = false
 reportAttributeAccessIssue = false
+
+[tool.ruff.lint.isort]
+# `eval/` sits next to `backend/`: Docker mounts it into the app, a plain checkout does not,
+# so without this CI files its imports as third-party and local runs as first-party.
+known-first-party = ["app", "eval"]

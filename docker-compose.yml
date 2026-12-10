@@ -16,6 +16,13 @@ services:
       timeout: 3s
       retries: 20
 
+  # Catches the emails the app sends (Verification codes) instead of delivering them.
+  # Read them at http://localhost:8025 (ADR 0008).
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+
   backend:
     build: ./backend
     env_file:
@@ -32,6 +39,9 @@ services:
       # Emptied so a DATABASE_URL meant for running the backend outside Docker
       # cannot override the settings above.
       DATABASE_URL: ""
+      # Mail goes to Mailpit unless .env names a real SMTP server.
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
       # Bare names: taken from your shell if set, otherwise from .env.
       OPENROUTER_API_KEY:
       LANGSMITH_API_KEY:
@@ -42,6 +52,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     volumes:
       - ./backend:/app
       # The evaluation (`python -m eval.run`) imports the app and writes eval/report.md.

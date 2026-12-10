@@ -30,6 +30,15 @@ class Settings(BaseSettings):
     # Turn on when served over HTTPS.
     cookie_secure: bool = False
 
+    # Email for Verification codes (ADR 0008). Mailpit in Docker Compose (host `mailpit`,
+    # port 1025, no login); a real provider in production.
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_starttls: bool = False
+    smtp_from: str = "Jimmy <jimmy@localhost>"
+
     # Embeddings go through OpenRouter. The model is locked once chunks exist, and
     # the chunks.embedding column is sized for `embedding_dimensions`.
     openrouter_api_key: str = ""

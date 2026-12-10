@@ -26,7 +26,7 @@ docker compose up -d
 
 The API keys (`OPENROUTER_API_KEY`, `TAVILY_API_KEY`, `LANGSMITH_API_KEY`) are taken from your shell environment if they are exported there, and otherwise from `.env`. Export them or put them in `.env`, but never commit `.env`. Then open the app at <http://localhost:5173> (`FRONTEND_PORT`); the API is at <http://localhost:8000> (`BACKEND_PORT`).
 
-`docker compose up -d` starts three services in the background: `db` (Postgres with pgvector), `backend` (FastAPI) and `frontend` (React dev server). The backend applies database migrations when it starts.
+`docker compose up -d` starts four services in the background: `db` (Postgres with pgvector), `mailpit` (catches the emails the app sends), `backend` (FastAPI) and `frontend` (React dev server). The backend applies database migrations when it starts.
 
 Useful commands:
 
@@ -79,7 +79,7 @@ jimmy/
 
 A walk-through for a reviewer, about 15 minutes. It needs the three API keys and the seed command above (run it once before you start).
 
-1. **Sign up** at <http://localhost:5173> and finish the five onboarding steps (the app stays closed until you do).
+1. **Sign up** at <http://localhost:5173>, read the 6-digit code in Mailpit at <http://localhost:8025> (`MAILPIT_PORT`) and enter it, then finish the five onboarding steps (the app stays closed until you do).
 2. **Create two Study Spaces,** "Biology" and "Physics". Open Biology.
 3. **Upload Notes.** On the Space dashboard add the files in `data/sample-notes/` (`cell-respiration.md`, `membrane-transport.md`, `photosynthesis.txt`, `photosynthesis.pdf`). Jimmy extracts Topics; review them (approve, rename, merge).
 4. **Switch on the Subject Library.** On the Subject Library card add *Biology 2e*. In Physics add *College Physics 2e*.

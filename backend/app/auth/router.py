@@ -1,20 +1,27 @@
+import logging
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.auth.schemas import SignInIn, SignUpIn
+from app.auth.mailer import MailerDep, MailError
+from app.auth.schemas import SignInIn, SignUpIn, VerifyEmailIn
 from app.auth.security import (
     DUMMY_HASH,
     create_token,
     hash_password,
     verify_password,
 )
+from app.auth.verification import SIGNUP, send_code, verify_code
 from app.config import get_settings, session_secret
 from app.db import SessionDep
 from app.errors import ApiError
-from app.students.dependencies import SESSION_COOKIE, StudentDep
+from app.students.dependencies import SESSION_COOKIE, SignedInStudentDep
 from app.students.models import Student
 from app.students.schemas import StudentOut
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -39,7 +46,7 @@ def _email_taken() -> ApiError:
 
 
 @router.post("/sign-up", response_model=StudentOut, status_code=201)
-def sign_up(body: SignUpIn, response: Response, session: SessionDep):
+def sign_up(body: SignUpIn, response: Response, session: SessionDep, mailer: MailerDep):
     email = body.email.lower()
     if session.scalar(select(Student.id).where(Student.email == email)):
         raise _email_taken()
@@ -50,6 +57,12 @@ def sign_up(body: SignUpIn, response: Response, session: SessionDep):
     except IntegrityError:
         session.rollback()
         raise _email_taken()
+    try:
+        send_code(session, mailer, student, SIGNUP)
+    except MailError:
+        # The account exists and the Student is signed in; the verify screen offers
+        # "Send a new code", which reports the failure if the mail server is still down.
+        log.exception("Could not send the sign-up code")
     _start_session(response, student)
     return student
 
@@ -76,6 +89,34 @@ def sign_out(response: Response):
     return response
 
 
+@router.post("/verify-email", response_model=StudentOut)
+def verify_email(body: VerifyEmailIn, session: SessionDep, student: SignedInStudentDep):
+    """Accept the emailed code and open the app. Answers the same when already verified."""
+    if student.email_verified:
+        return student
+    verify_code(session, student, body.code, SIGNUP)
+    student.email_verified_at = datetime.now(UTC)
+    session.commit()
+    return student
+
+
+@router.post("/resend-code", status_code=204)
+def resend_code(session: SessionDep, student: SignedInStudentDep, mailer: MailerDep):
+    """Email a new code. Once a minute and five an hour (`429 resend_too_soon`)."""
+    if student.email_verified:
+        raise ApiError(409, "already_verified", "Your email is already verified.")
+    try:
+        send_code(session, mailer, student, SIGNUP)
+    except MailError:
+        log.exception("Could not send the sign-up code")
+        raise ApiError(
+            502,
+            "email_unavailable",
+            "We couldn’t send the email just now. Please try again in a moment.",
+        )
+    return Response(status_code=204)
+
+
 @router.get("/me", response_model=StudentOut)
-def me(student: StudentDep):
+def me(student: SignedInStudentDep):
     return student

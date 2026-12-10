@@ -17,11 +17,18 @@ class Student(Base):
     # Stored lower-cased, so one unique constraint is a case-insensitive check.
     email: Mapped[str] = mapped_column(String(254), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
+    # Set when the Student enters the code emailed at sign-up; until then the app is closed
+    # to them (ADR 0008). Students who existed before verification count as verified.
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Set when the Student finishes onboarding; until then the app sends them there.
     onboarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+    @property
+    def email_verified(self) -> bool:
+        return self.email_verified_at is not None
 
     @property
     def onboarded(self) -> bool:

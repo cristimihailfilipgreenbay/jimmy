@@ -110,6 +110,7 @@ The UI is built from the prototype "Jimmy — Study Tutor Prototype" (https://cl
 - The full stop of the "jimmy." wordmark keeps the primary colour instead of taking the Study Space's.
 - While Jimmy answers, three jumping dots and a status (Thinking…, Searching your notes…, Writing…) sit beside its avatar.
 - Space tabs slide the screen in the direction of the tab (`lib/spaceTabs.ts`, `.tab-next` and `.tab-prev` in `index.css`) instead of only fading.
+- The code screen after sign-up (`/verify-email`, "Check your email") is not in the prototype. It reuses the sign-in card: the same Peek layout, `Field`, `Input` and `Button`, with the code in one centred field and "Send a new code" as a ghost button.
 - Menu items show their highlight on keyboard focus only (`focus-visible`), so a menu opened with the mouse does not look as if its first item were selected.
 
 To tint a screen with a Study Space's colour, wrap it in `style={accentStyle(accent)}` (`features/spaces/lib/accents.ts`) and use `bg-space`, `bg-space-soft` and `text-space-ink`.

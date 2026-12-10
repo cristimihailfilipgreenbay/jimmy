@@ -10,3 +10,8 @@ export const signIn = (body: { email: string; password: string; remember: boolea
   request('/auth/sign-in', studentSchema, { method: 'POST', body: JSON.stringify(body) })
 
 export const signOut = () => requestVoid('/auth/sign-out', { method: 'POST' })
+
+export const verifyEmail = (body: { code: string }) =>
+  request('/auth/verify-email', studentSchema, { method: 'POST', body: JSON.stringify(body) })
+
+export const resendCode = () => requestVoid('/auth/resend-code', { method: 'POST' })

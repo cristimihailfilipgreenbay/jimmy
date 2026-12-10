@@ -89,7 +89,10 @@ PAGES = [
 
 def test_wikipedia_tool_numbers_findings_once_and_labels_them_web():
     sources = RunSources()
-    with patch("app.chat.tools.search_wikipedia", return_value=PAGES):
+    with (
+        patch("app.chat.tools.search_wikipedia", return_value=PAGES),
+        patch("app.chat.tools.on_topic", lambda query, found: found),
+    ):
         tool = make_search_wikipedia(sources)
         first = tool.invoke({"query": "krebs"})
         again = tool.invoke({"query": "krebs"})

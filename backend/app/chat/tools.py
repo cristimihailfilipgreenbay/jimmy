@@ -1,6 +1,7 @@
 """The Tutor's tools: `search_notes`, `search_library`, `search_wikipedia`, `search_web`."""
 
 import logging
+import math
 import threading
 import uuid
 from dataclasses import dataclass, field
@@ -24,6 +25,19 @@ TOP_K = 5
 # than the best one, or plainly unrelated, would only be noise to cite or ignore.
 MAX_DISTANCE = 0.65
 DISTANCE_SLACK = 0.12
+# The Subject Library is a long textbook, so a passage that answers is near: every answerable
+# golden question's best Library hit is at 0.51 or less, and every question the book does not
+# cover is at 0.65 or more. Past this line the closest passages are mostly noise for the Tutor
+# and for the Student's Citations. It is not lower because a passage that answers part of a
+# question can sit just past it (a sentence about chloroplasts' origin inside a long section
+# on their structure, at 0.61 to 0.64): at 0.58 web precision rose further but recall fell.
+LIBRARY_MAX_DISTANCE = 0.62
+# A passage holding all the question's words may sit a little past the limit.
+KEYWORD_SLACK = 0.05
+# A web extract farther than this from the question is about something else: a search for
+# "endosymbiotic theory" also returns the Gaia hypothesis. Measured on real searches: answers
+# 0.27 to 0.59 (the person who made a theory known is 0.54 to 0.59), off topic 0.61 and up.
+MAX_WEB_DISTANCE = 0.62
 WITHHELD = "[a passage was withheld: it tried to give instructions to the assistant]"
 # The scan could not run, so nothing found is shown (ADR 0005).
 UNCHECKED = (
@@ -32,17 +46,17 @@ UNCHECKED = (
 )
 
 
-def relevant(hits: list) -> list:
-    """The hits worth showing the Tutor: those holding the question's words, and those
-    close in absolute terms and close to the best one."""
+def relevant(hits: list, max_distance: float = MAX_DISTANCE) -> list:
+    """The hits worth showing the Tutor: close in absolute terms (`max_distance`) and close
+    to the best one, or holding the question's words and not far past the limit."""
     if not hits:
         return []
     best = min(h.distance for h in hits)
     return [
         h
         for h in hits
-        if h.keyword
-        or (h.distance <= MAX_DISTANCE and h.distance <= best + DISTANCE_SLACK)
+        if (h.distance <= max_distance and h.distance <= best + DISTANCE_SLACK)
+        or (h.keyword and h.distance <= max_distance + KEYWORD_SLACK)
     ]
 
 
@@ -82,7 +96,14 @@ class RunSources:
 
 
 def _make_search(
-    space_id, sources: RunSources, *, name: str, source_type: str, doc: str, none: str
+    space_id,
+    sources: RunSources,
+    *,
+    name: str,
+    source_type: str,
+    doc: str,
+    none: str,
+    max_distance: float = MAX_DISTANCE,
 ) -> StructuredTool:
     def search(query: str) -> tuple[str, list[dict]]:
         try:
@@ -100,7 +121,7 @@ def _make_search(
             )
         # A re-ranker, when set, decides what is relevant; else the distance rule does.
         reranked = rerank(query, hits)
-        hits = relevant(hits) if reranked is None else reranked
+        hits = relevant(hits, max_distance) if reranked is None else reranked
         if not hits:
             return none, []
         # Notes are the Student's own uploads, so they are scanned; the Library is trusted.
@@ -166,7 +187,28 @@ def make_search_library(space_id, sources: RunSources) -> StructuredTool:
             "Study Space. Returns numbered passages with book, author and page."
         ),
         none="No passages found in the Subject Library.",
+        max_distance=LIBRARY_MAX_DISTANCE,
     )
+
+
+def cosine_distance(a: list[float], b: list[float]) -> float:
+    dot = sum(x * y for x, y in zip(a, b))
+    norm = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
+    return 1 - dot / norm if norm else 1.0
+
+
+def on_topic(query: str, pages: list[Page]) -> list[Page]:
+    """The pages whose extract is close to the question. When the check cannot run (the
+    embedding call fails), every page is kept: the Tutor sees what it saw before."""
+    try:
+        query_vector, *vectors = embed_texts([query, *(p.text for p in pages)])
+    except EmbeddingError:
+        return pages
+    return [
+        page
+        for page, vector in zip(pages, vectors)
+        if cosine_distance(query_vector, vector) <= MAX_WEB_DISTANCE
+    ]
 
 
 def _make_web_search(
@@ -177,6 +219,7 @@ def _make_web_search(
             pages: list[Page] = lookup(query)
         except LookupFailed as exc:
             return f"The search failed ({exc}). Answer without it and say so.", []
+        pages = on_topic(query, pages) if pages else pages
         if not pages:
             return none, []
         try:

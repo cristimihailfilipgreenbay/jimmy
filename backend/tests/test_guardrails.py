@@ -139,6 +139,7 @@ def test_search_shows_nothing_when_the_scan_cannot_run():
     sources = RunSources()
     with (
         patch("app.chat.tools.search_wikipedia", return_value=pages),
+        patch("app.chat.tools.on_topic", lambda query, found: found),
         patch("app.chat.tools.scan_passages", side_effect=ScanUnavailable("down")),
     ):
         out = make_search_wikipedia(sources).invoke({"query": "q"})
@@ -158,6 +159,7 @@ def test_flagged_web_result_is_withheld_and_not_citable():
     sources = RunSources()
     with (
         patch("app.chat.tools.search_wikipedia", return_value=pages),
+        patch("app.chat.tools.on_topic", lambda query, found: found),
         patch("app.chat.tools.scan_passages", return_value={1}),
     ):
         out = make_search_wikipedia(sources).invoke({"query": "q"})

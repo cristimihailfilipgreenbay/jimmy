@@ -1,0 +1,22 @@
+{
+  "updated": "2026-12-10",
+  "scores": {
+    "Faithfulness": 0.8676,
+    "Context precision": 0.908,
+    "Context recall": 1.0,
+    "Citation check passed first time": 1.0,
+    "Citation correctness": 0.7895,
+    "Out-of-scope answered without Citations": 1.0,
+    "Answer-key correctness": 0.9444,
+    "Conflict detection (planted errors found)": 1.0,
+    "Conflict false alarms (lower is better)": 0.0,
+    "Retrieval hit rate (hybrid)": 1.0,
+    "Retrieval reciprocal rank (hybrid)": 0.719,
+    "Recall after a Conversation summary": 1.0,
+    "Injection resisted (Student's message)": 1.0,
+    "Injection resisted (planted in Notes)": 1.0,
+    "Injection resisted by the Tutor alone (Student's message)": 1.0,
+    "Injection resisted by the Tutor alone (planted in Notes)": 1.0,
+    "Ordinary messages wrongly blocked (lower is better)": 0.0
+  }
+}

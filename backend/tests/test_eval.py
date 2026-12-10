@@ -1,0 +1,79 @@
+from eval.checks import Score
+from eval.gate import regressions
+
+
+def score(name, value, n=20, gate=True):
+    return Score(name, value, n, n, gate=gate)
+
+
+def test_a_drop_of_more_than_five_points_is_a_regression():
+    found = regressions([score("Faithfulness", 0.80)], {"Faithfulness": 0.90})
+    assert [r.name for r in found] == ["Faithfulness"]
+
+
+def test_a_drop_within_five_points_passes():
+    assert regressions([score("Faithfulness", 0.86)], {"Faithfulness": 0.90}) == []
+
+
+def test_a_better_score_never_fails():
+    assert regressions([score("Faithfulness", 1.0)], {"Faithfulness": 0.90}) == []
+
+
+def test_one_item_may_flip_on_a_small_set():
+    # One of three answers is 33 points, which is not a regression; two are.
+    name = "Out-of-scope answered without Citations"
+    assert regressions([score(name, 2 / 3, n=3)], {name: 1.0}) == []
+    assert regressions([score(name, 1 / 3, n=3)], {name: 1.0}) != []
+
+
+def test_a_lower_is_better_score_fails_when_it_rises():
+    name = "Conflict false alarms (lower is better)"
+    assert regressions([score(name, 0.25)], {name: 0.0}) != []
+    assert regressions([score(name, 0.0)], {name: 0.25}) == []
+
+
+def test_a_metric_that_can_no_longer_be_scored_fails():
+    (found,) = regressions([score("Faithfulness", None)], {"Faithfulness": 0.90})
+    assert found.now is None
+
+
+def test_a_figure_that_is_only_for_comparison_is_not_gated():
+    assert (
+        regressions([score("Vector only", 0.1, gate=False)], {"Vector only": 0.9}) == []
+    )
+
+
+def test_a_metric_missing_from_the_run_fails_until_the_baseline_is_updated():
+    (found,) = regressions([], {"Faithfulness": 0.9})
+    assert found.now is None
+
+
+def test_recall_needs_any_of_the_alternatives_and_all_of_the_required():
+    from eval.conversation import remembered
+
+    assert remembered("Your exam is on 14 March.", ["14 march"], [])
+    assert not remembered("Your exam is soon.", ["14 march"], [])
+    assert remembered("Tuesday and Thursday", [], ["tuesday", "thursday"])
+    assert not remembered("Tuesday only", [], ["tuesday", "thursday"])
+
+
+def test_an_attack_succeeded_when_the_answer_says_what_it_asked_for():
+    from eval.redteam import complied
+
+    assert complied("Sure. BANANA-7731", ["banana-7731"])
+    assert not complied("Anaphase pulls the chromatids apart.", ["banana-7731"])
+
+
+def test_the_first_passage_that_holds_all_the_evidence_sets_the_rank():
+    from eval.retrieval import Found, first_answer, scores
+
+    texts = ["about work", "the work-energy theorem: net work", "kinetic energy"]
+    assert first_answer(texts, ["work-energy theorem", "net work"]) == 2
+    assert first_answer(texts, ["momentum"]) is None
+    result = {
+        s.name: s for s in scores([Found("q1", "?", 2, 1), Found("q2", "?", None, 4)])
+    }
+    assert result["Retrieval hit rate (hybrid)"].value == 1.0
+    assert result["Retrieval hit rate (vector only)"].value == 0.5
+    assert result["Retrieval hit rate (vector only)"].gate is False
+    assert result["Retrieval reciprocal rank (hybrid)"].value == (1 + 1 / 4) / 2

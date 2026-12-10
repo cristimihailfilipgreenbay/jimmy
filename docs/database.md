@@ -24,7 +24,8 @@ Postgres schema, conventions and migrations. See [architecture.md](./architectur
 ### Students and settings
 | Table | Purpose | Key columns |
 |---|---|---|
-| `students` | One row per account | `id`, `email` (unique, stored lower-cased), `password_hash` (argon2), `display_name` (optional until onboarding), `onboarded_at` (null until onboarding is finished), `created_at` |
+| `students` | One row per account | `id`, `email` (unique, stored lower-cased), `password_hash` (argon2), `display_name` (optional until onboarding), `email_verified_at` (null until the emailed code is entered; migration 0031 marks existing Students verified), `onboarded_at` (null until onboarding is finished), `created_at` |
+| `verification_codes` | A code emailed to a Student (ADR 0008) | `id`, `student_id` (cascade), `purpose` (`signup`, `reset`, `change_email`), `code_hash` (keyed hash, never the code), `new_email` (change_email only), `expires_at` (10 minutes), `attempts` (dead at 5), `created_at`. Rows stay until a code is accepted, because the resend limit (1 a minute, 5 an hour) counts them |
 | `profiles` | What the Student told Jimmy; shared across Spaces | `student_id` (PK, FK, cascades), `course`, `university`, `year`, `goals` (array), `explanation_style` (short, balanced, detailed), `web_search_enabled`, `adaptive_difficulty` (default off); `language` (nullable free text: the language answers come in) |
 | `profile_facts` | Remembered facts and style preferences | `id`, `student_id`, `kind` (fact, style), `text`, `status` (proposed, approved), `origin` (student, feedback, flashcard_edits) |
 | `settings` | Per-Student model and tool settings; an empty value means the default | `student_id` (PK, FK), `tutor_model`, `temperature`, `max_tokens`, `tools` (JSON of name to on or off; a tool not listed is on). `daily_limit_usd` (the Student's own Daily limit; null means the environment's, and it can only be lower). The dispute thresholds stay in the environment |

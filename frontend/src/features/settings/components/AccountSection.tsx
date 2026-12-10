@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { CircleCheck, ChevronDown } from 'lucide-react'
+import { CircleCheck } from 'lucide-react'
 import { Collapse } from '@/components/Collapse'
 import { Button } from '@/components/ui/button'
 import { ChangeEmailForm } from '@/features/auth/components/ChangeEmailForm'
@@ -11,12 +11,11 @@ import { SettingRow } from './SettingRow'
 
 type Editing = 'email' | 'password' | null
 
-// A button that opens its row's panel; the chevron turns while it is open.
+// A button that opens its row's panel.
 function Toggle({ open, controls, onClick, children }: { open: boolean; controls: string; onClick: () => void; children: ReactNode }) {
   return (
     <Button variant="outline" aria-expanded={open} aria-controls={controls} onClick={onClick}>
       {children}
-      <ChevronDown className={cn('transition-transform duration-200', open && 'rotate-180')} aria-hidden />
     </Button>
   )
 }

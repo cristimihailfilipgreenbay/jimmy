@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 
 /**
- * Opens and closes its content with a height and fade animation (`.collapse` in
+ * Opens and closes its content with a height and fade animation (`.reveal-panel` in
  * `index.css`). The content is mounted only while open, and until the close animation
  * ends, so a form inside starts empty each time. Closed content cannot be focused.
  */
@@ -15,7 +15,7 @@ export function Collapse({ open, id, children }: { open: boolean; id?: string; c
   return (
     <div
       id={id}
-      className="collapse"
+      className="reveal-panel"
       data-open={open}
       inert={!open}
       onAnimationEnd={(e) => {

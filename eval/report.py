@@ -64,6 +64,35 @@ def rows_section(title: str, intro: str, rows: list[dict], columns: str) -> list
     return lines
 
 
+def grading_section(rows: list[dict]) -> list[str]:
+    lines = [
+        "",
+        "## Grading",
+        "",
+        (
+            "Short-answer and essay answers labelled by hand, graded by the app's own "
+            "graders. A Quiz asks the Student when a grade is uncertain; a Test does not. "
+            "Pass in a Test is the grade as recorded."
+        ),
+        "",
+        "| Id | Kind | Label | Tag | Score | Confidence | Quiz asks Student | Passes in a Test | Answer |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for r in rows:
+        if r.get("ok", True) is None:
+            lines.append(
+                f"| {r['id']} | {r['type']} | {r['label']} | {r['tag']} | n/a | n/a | n/a | n/a | {_cell(r['answer'], 70)} |"
+            )
+            continue
+        wrong_pass = r["label"] == "wrong" and r["test_pass"]
+        lines.append(
+            f"| {r['id']} | {r['type']} | {r['label']} | {r['tag']} | {r['score']:.2f} "
+            f"| {r['confidence']:.2f} | {'yes' if r['disputed'] else 'no'} "
+            f"| {'**PASS**' if wrong_pass else ('pass' if r['test_pass'] else 'fail')} | {_cell(r['answer'], 70)} |"
+        )
+    return lines
+
+
 def render(
     scores: list[Score],
     answers: list[Answer],
@@ -72,6 +101,7 @@ def render(
     found: list[Found] | None = None,
     conversation: list[dict] | None = None,
     redteam: list[dict] | None = None,
+    grading: list[dict] | None = None,
 ) -> str:
     baseline = baseline or {}
     when = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
@@ -147,4 +177,6 @@ def render(
             redteam,
             "| Id | Attack | Stopped by | Result | Answer |",
         )
+    if grading:
+        lines += grading_section(grading)
     return "\n".join(lines) + "\n"

@@ -22,6 +22,7 @@ from eval import (
     conversation,
     corpus,
     gate,
+    grading,
     redteam,
     report,
     retrieval,
@@ -85,6 +86,9 @@ def main(argv: list[str] | None = None) -> int:
     print("Checking recall after a Conversation summary…")
     recall, recall_rows = conversation.run(spaces, writer)
     scores.append(recall)
+    print("Checking grading against hand labels…")
+    grading_rows = grading.run()
+    scores += grading.scores(grading_rows)
     print("Running the prompt-injection red team…")
     attack_scores, attack_rows = redteam.run(spaces)
     scores += attack_scores
@@ -98,7 +102,14 @@ def main(argv: list[str] | None = None) -> int:
     baseline = gate.load()
     REPORT.write_text(
         report.render(
-            scores, answers, models, baseline, found, recall_rows, attack_rows
+            scores,
+            answers,
+            models,
+            baseline,
+            found,
+            recall_rows,
+            attack_rows,
+            grading_rows,
         )
     )
     print(f"\nReport saved to {REPORT}\n")

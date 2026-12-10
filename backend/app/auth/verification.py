@@ -21,6 +21,13 @@ from app.errors import ApiError
 from app.students.models import Student
 
 SIGNUP = "signup"
+RESET = "reset"
+
+# What each purpose's email says it is for.
+_REASON = {
+    SIGNUP: "verification code",
+    RESET: "password reset code",
+}
 
 
 def _aware(moment: datetime) -> datetime:
@@ -75,7 +82,7 @@ def send_code(
         mailer.send(
             student.email,
             f"Your Jimmy code is {code}",
-            f"Your Jimmy verification code is {code}.\n\n"
+            f"Your Jimmy {_REASON.get(purpose, 'verification code')} is {code}.\n\n"
             f"It works for {int(CODE_LIFETIME.total_seconds() // 60)} minutes. "
             "If you did not ask for it, you can ignore this email.\n",
         )

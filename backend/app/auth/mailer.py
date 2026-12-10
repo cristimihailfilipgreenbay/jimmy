@@ -1,5 +1,6 @@
 """Sending email (ADR 0008): a small interface, SMTP for real and a fake for the tests."""
 
+import logging
 import smtplib
 import ssl
 from dataclasses import dataclass, field
@@ -9,6 +10,8 @@ from typing import Annotated, Protocol
 from fastapi import Depends
 
 from app.config import get_settings
+
+log = logging.getLogger(__name__)
 
 
 class MailError(Exception):
@@ -67,3 +70,12 @@ def get_mailer() -> Mailer:
 
 
 MailerDep = Annotated[Mailer, Depends(get_mailer)]
+
+
+def send_notice(mailer: Mailer, to: str, subject: str, body: str) -> None:
+    """A courtesy email (password changed, email changed). The change it reports has
+    already happened, so a failed send is logged and not raised."""
+    try:
+        mailer.send(to, subject, body)
+    except MailError:
+        log.exception("Could not send the notice %r", subject)

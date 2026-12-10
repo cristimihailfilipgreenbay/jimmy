@@ -29,6 +29,7 @@ docker compose exec backend ruff check
 docker compose exec backend pyright
 cd frontend && npm run lint && npm run build
 docker compose exec backend python -m app.library.seed
+docker compose exec backend python -m app.orphan_checkpoints  # --apply deletes checkpoints with no conversation
 docker compose exec backend python -m eval.run     # calls real models, costs money
 ```
 

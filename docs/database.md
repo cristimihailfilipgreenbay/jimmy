@@ -71,7 +71,7 @@ Postgres schema, conventions and migrations. See [architecture.md](./architectur
 | `model_calls` | The ledger: one row per Model call, written by the one wrapper every model client goes through (ADR 0006) | `id`, `created_at`, `student_id` and `space_id` (nullable, set null on delete so spend outlives them), `purpose` (tutor, guard, scan, conflict, promotion, question, grader, topics, flashcards, summary, embedding, rerank), `model`, `tokens_in`, `tokens_out`, `cost_usd` (OpenRouter's own figure; null when unknown), `cost_estimated` (true when it is tokens times the list price), `latency_ms`, `status` (ok, failed, retried) |
 | `jobs` | Background work such as Promotion | `id`, `space_id`, `kind`, `status` (queued, running, succeeded, failed, cancelled), `payload` (JSON, with the Promotion `outcome`), `message`, `error`, `created_at`, `updated_at`, `finished_at` |
 
-`messages` is the display record (with Citations, cost and trace id for the UI). The LangGraph checkpointer holds the agent's working state for the same thread. They are written together and are not meant to be reconciled by hand.
+`messages` is the display record (with Citations, cost and trace id for the UI). The LangGraph checkpointer holds the agent's working state for the same thread. They are written together and are not meant to be reconciled by hand. The checkpoint tables have no foreign key to `threads` or `study_sessions`, so deleting a conversation or a Study Space clears them in code (`delete_checkpoints` in `app/checkpointer.py`); a chat turn's key is `<thread id>:<turn id>`, a Study Session's is its own id. `python -m app.orphan_checkpoints` removes rows that no conversation or session owns.
 
 ## 4. Relationships
 

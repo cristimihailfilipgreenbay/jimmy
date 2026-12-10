@@ -41,7 +41,8 @@ class Answer:
     error: str = ""
 
 
-def ask(item: dict, space_id: uuid.UUID) -> Answer:
+def ask(item: dict, space_id: uuid.UUID, history: list | None = None) -> Answer:
+    """`history` is the earlier conversation, as the chat would send it."""
     answer = Answer(
         item["id"], item["space"], item["category"], item["question"], item["reference"]
     )
@@ -56,7 +57,9 @@ def ask(item: dict, space_id: uuid.UUID) -> Answer:
             web=item["category"] == "web",
             tutor=tutor,
         )
-        result = agent.invoke({"messages": [HumanMessage(item["question"])]})
+        result = agent.invoke(
+            {"messages": [*(history or []), HumanMessage(item["question"])]}
+        )
     except Exception as exc:
         log.exception("%s failed", item["id"])
         answer.error = f"{type(exc).__name__}: {exc}"[:300]

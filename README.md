@@ -112,7 +112,7 @@ Questions that show each behaviour:
 docker compose exec backend python -m eval.run   # calls real models and costs money
 ```
 
-It builds two Study Spaces, asks a golden set of 20 questions to the real Tutor, scores them with Ragas (faithfulness, context precision, context recall) and custom checks (Citations, answer keys, Conflict detection), and writes `eval/report.md`. See [docs/design.md](docs/design.md), section 7.
+It builds three Study Spaces, asks a golden set of 20 questions to the real Tutor, scores them with Ragas (faithfulness, context precision, context recall) and custom checks (Citations, answer keys, Conflict detection, retrieval with and without full-text search, recall after a Conversation summary, prompt-injection resistance), and writes `eval/report.md`. The run **fails** (exit code 1) when a score is more than five points worse than `eval/baseline.json`, so run it after a change to retrieval, prompts or models. When a change is meant to move a score, run `python -m eval.run --update-baseline` and commit the new baseline. See [docs/design.md](docs/design.md), section 7. The plan for growing the sets once real Students use the app is [docs/evaluation-plan.md](docs/evaluation-plan.md).
 
 ## Tests
 
@@ -151,7 +151,7 @@ The same checks run in GitHub Actions on every pull request.
 - Switching the optional re-ranker on (`RERANK_MODEL`) once the extra cost per search is acceptable.
 - OCR for scanned Notes.
 - A dedicated safety model for the guards when the workspace allows one (set `GUARD_MODEL`).
-- Grow the golden set (injection and off-topic cases) and run the evaluation in CI on a schedule.
+- Run the evaluation in CI on a schedule (it costs real model calls), and grow the golden set with off-topic cases.
 - Hosted deployment with email password reset.
 
 ## Working on it

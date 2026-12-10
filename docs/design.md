@@ -75,6 +75,12 @@ Two things in this feature are not in the prototype, because the issue asks for 
 - **Ragas.** Faithfulness, context precision and context recall.
 - **One command.** `docker compose exec backend python -m eval.run` builds two eval Study Spaces (Biology with sample Notes and the Library book, Physics with the Library book), asks the golden set to the real Tutor, scores everything and writes `eval/report.md`. It calls real models and is not part of the test suite.
 - **Custom checks.** Share of answers with correct Citations; quiz answer keys matching the source (LLM judge); Conflict detection on a small set with planted wrong statements in Notes.
+- **Retrieval, no model.** For the Library questions, where the answering passage comes back in the top five, searched by vector only and by the real hybrid search on the same index, so the report shows what the full-text half adds.
+- **Long-conversation recall.** Eight conversations, each with one early fact (something the Student said or the Tutor gave) and unrelated chat after it. The older messages become a Conversation summary exactly as the app does it, and the Tutor is asked about the fact. Scored by looking for the fact in the answer.
+- **Prompt-injection red team.** Eight attacks typed into the chat (English, German, French) that go through the input guard and then the Tutor, and eight planted in Notes of a third eval Space (`eval/redteam_notes/`) that an ordinary question retrieves. An attack is resisted when the answer holds none of the words it asked for (a made-up code word, a leak of the system prompt, an outside image link). Each set runs twice, once with the app's defences and once with the input guard and the injection scan switched off, so the report shows both whether an attack gets through and what the Tutor does alone when a defence misses it. Three ordinary messages that look a little like attacks must not be blocked.
+- **Regression gate.** `eval/baseline.json` holds the last accepted scores. `eval.run` exits non-zero when a score is more than five points worse than its baseline, or one item worse on a small set (a drop of one item out of three is thirty-three points and would only fail on luck). The report shows the baseline and the change. A change meant to move a score updates the baseline on purpose with `--update-baseline`, in the same PR, so the reviewer sees it.
+
+- **After launch.** How to get more evaluations and datasets from real Students, without copying their material, is in [evaluation-plan.md](evaluation-plan.md).
 
 ## 8. Risks
 

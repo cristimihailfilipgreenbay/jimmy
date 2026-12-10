@@ -53,49 +53,80 @@
     "space": "biology",
     "category": "library",
     "question": "What role does cholesterol play in the plasma membrane?",
-    "reference": "Cholesterol helps regulate membrane fluidity: it keeps the membrane from becoming too rigid in the cold and too fluid when warm."
+    "reference": "Cholesterol helps regulate membrane fluidity: it keeps the membrane from becoming too rigid in the cold and too fluid when warm.",
+    "evidence": [
+      "cholesterol",
+      "fluidity"
+    ]
   },
   {
     "id": "q09",
     "space": "biology",
     "category": "library",
     "question": "What is chemiosmosis?",
-    "reference": "Chemiosmosis is the movement of ions (protons) across a semipermeable membrane down their electrochemical gradient, which ATP synthase uses to make ATP."
+    "reference": "Chemiosmosis is the movement of ions (protons) across a semipermeable membrane down their electrochemical gradient, which ATP synthase uses to make ATP.",
+    "evidence": [
+      "chemiosmosis",
+      "atp synthase"
+    ]
   },
   {
     "id": "q10",
     "space": "biology",
     "category": "library",
     "question": "What are the reaction-centre pigments of photosystem I and photosystem II?",
-    "reference": "Photosystem II has the reaction-centre pigment P680 and photosystem I has P700."
+    "reference": "Photosystem II has the reaction-centre pigment P680 and photosystem I has P700.",
+    "evidence": [
+      "p680",
+      "p700"
+    ]
   },
   {
     "id": "q11",
     "space": "physics",
     "category": "library",
     "question": "State Newton's second law of motion.",
-    "reference": "The acceleration of a system is directly proportional to the net external force and inversely proportional to its mass: a = F_net / m."
+    "reference": "The acceleration of a system is directly proportional to the net external force and inversely proportional to its mass: a = F_net / m.",
+    "evidence": [
+      "acceleration",
+      "net external force",
+      "inversely"
+    ]
   },
   {
     "id": "q12",
     "space": "physics",
     "category": "library",
     "question": "What does the work-energy theorem say?",
-    "reference": "The net work done on a system equals the change in its kinetic energy."
+    "reference": "The net work done on a system equals the change in its kinetic energy.",
+    "evidence": [
+      "work-energy theorem",
+      "net work"
+    ]
   },
   {
     "id": "q13",
     "space": "physics",
     "category": "library",
     "question": "When is linear momentum conserved?",
-    "reference": "The total linear momentum of a closed system is conserved: it stays constant when the net external force on the system is zero."
+    "reference": "The total linear momentum of a closed system is conserved: it stays constant when the net external force on the system is zero.",
+    "evidence": [
+      "momentum",
+      "conserved",
+      "net external force"
+    ]
   },
   {
     "id": "q14",
     "space": "physics",
     "category": "library",
     "question": "What is the difference between an elastic and an inelastic collision?",
-    "reference": "In an elastic collision kinetic energy is conserved; in an inelastic collision some kinetic energy is lost, for example to heat."
+    "reference": "In an elastic collision kinetic energy is conserved; in an inelastic collision some kinetic energy is lost, for example to heat.",
+    "evidence": [
+      "elastic collision",
+      "inelastic collision",
+      "kinetic energy"
+    ]
   },
   {
     "id": "q15",

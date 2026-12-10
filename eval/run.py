@@ -17,7 +17,16 @@ from pathlib import Path
 import app.main  # noqa: F401  (imports every model, so all tables are known)
 from app.config import get_settings
 from app.guardrails.classify import openrouter_model
-from eval import checks, corpus, report, tutor
+from eval import (
+    checks,
+    conversation,
+    corpus,
+    gate,
+    redteam,
+    report,
+    retrieval,
+    tutor,
+)
 
 JUDGE_MODEL = "google/gemini-3.8-flash"
 REPORT = Path(__file__).parent / "report.md"
@@ -27,6 +36,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run the Jimmy evaluation.")
     parser.add_argument(
         "--rebuild", action="store_true", help="re-index the eval Spaces"
+    )
+    parser.add_argument(
+        "--update-baseline",
+        action="store_true",
+        help="save this run's scores as eval/baseline.json (a change meant to move a score)",
     )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.WARNING)
@@ -65,6 +79,15 @@ def main(argv: list[str] | None = None) -> int:
     scores.append(checks.answer_key_score(spaces, writer, judge_model))
     print("Checking Conflict detection…")
     scores += checks.conflict_scores(writer)
+    print("Measuring retrieval, vector only and hybrid…")
+    found = retrieval.measure(spaces)
+    scores += retrieval.scores(found)
+    print("Checking recall after a Conversation summary…")
+    recall, recall_rows = conversation.run(spaces, writer)
+    scores.append(recall)
+    print("Running the prompt-injection red team…")
+    attack_scores, attack_rows = redteam.run(spaces)
+    scores += attack_scores
 
     models = {
         "Tutor": settings.tutor_model,
@@ -72,11 +95,29 @@ def main(argv: list[str] | None = None) -> int:
         "judge": judge_name,
         "embeddings": settings.embedding_model,
     }
-    REPORT.write_text(report.render(scores, answers, models))
+    baseline = gate.load()
+    REPORT.write_text(
+        report.render(
+            scores, answers, models, baseline, found, recall_rows, attack_rows
+        )
+    )
     print(f"\nReport saved to {REPORT}\n")
     for s in scores:
-        print(f"{s.name:<48} {report.pct(s.value)}  ({s.n}/{s.total})")
-    return 0 if all(s.value is not None for s in scores) else 1
+        print(f"{s.name:<52} {report.pct(s.value)}  ({s.n}/{s.total})")
+    if not all(s.value is not None for s in scores):
+        print("\nSome metrics could not be scored.", file=sys.stderr)
+        return 1
+    if args.update_baseline:
+        gate.save(scores)
+        print(f"\nBaseline saved to {gate.BASELINE}.")
+        return 0
+    if not baseline:
+        print("\nNo baseline yet: run with --update-baseline to save one.")
+        return 0
+    worse = gate.regressions(scores, baseline)
+    for r in worse:
+        print(f"REGRESSION  {r.describe()}", file=sys.stderr)
+    return 1 if worse else 0
 
 
 if __name__ == "__main__":

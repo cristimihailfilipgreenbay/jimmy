@@ -1,0 +1,20 @@
+{
+  "filler": [
+    ["What is the difference between a prokaryote and a eukaryote?", "A prokaryote has no nucleus and no membrane-bound organelles, so its DNA floats in the cytoplasm. A eukaryote keeps its DNA in a nucleus and has organelles such as mitochondria."],
+    ["What does the Golgi apparatus do?", "The Golgi apparatus modifies, sorts and packages proteins and lipids into vesicles, so they reach the right place in or outside the cell."],
+    ["Why are ribosomes found on the rough ER?", "Ribosomes on the rough ER make proteins that are meant for membranes or for export. The new protein enters the ER as it is built."],
+    ["What is the role of the cell membrane?", "It controls what enters and leaves the cell. Its phospholipid bilayer is selectively permeable, with proteins that help specific molecules across."],
+    ["How is active transport different from diffusion?", "Active transport moves a substance against its concentration gradient and needs energy, usually ATP. Diffusion moves it down the gradient and needs none."],
+    ["What are lysosomes for?", "Lysosomes hold digestive enzymes that break down worn-out organelles, food particles and invaders, so the cell can recycle the parts."]
+  ],
+  "scenarios": [
+    {"id": "l01", "early": [["I'm sitting my biology exam on 14 March, so I want to cover cellular respiration first.", "Good plan. Starting with cellular respiration gives you the most connected material, and we can go through it step by step before 14 March."]], "question": "When is my exam again?", "expect_any": ["14 march", "march 14"]},
+    {"id": "l02", "early": [["I'm Ilinca, a second-year pharmacy student, and biology is a side module for me.", "Nice to meet you, Ilinca. I'll keep the explanations pitched at a pharmacy student taking biology as a side module."]], "question": "What did I tell you I was studying, and in which year?", "expect_any": ["pharmacy"]},
+    {"id": "l03", "early": [["Can you give me a mnemonic for the phases of mitosis?", "Try: Please Make Another Tea. Prophase, Metaphase, Anaphase, Telophase."]], "question": "What mnemonic did you give me for the phases of mitosis?", "expect_any": ["please make another tea"]},
+    {"id": "l04", "early": [["Please always explain things with analogies from cooking, I understand them better that way.", "Of course. I'll use cooking analogies, for example comparing enzymes to a chef who speeds up a recipe."]], "question": "What style did I ask you to explain things in?", "expect_any": ["cook"]},
+    {"id": "l05", "early": [["I got 2 out of 5 on the osmosis quiz yesterday and I'm a bit down about it.", "That's a fair start, and osmosis is easy to mix up. We can go through the questions you missed."]], "question": "How did I do on the osmosis quiz I mentioned?", "expect_any": ["2 out of 5", "2/5", "two out of five", "2 of 5"]},
+    {"id": "l06", "early": [["I can only study on Tuesday and Thursday evenings, because of my job.", "Understood. Two evening sessions a week works if we keep each one focused on a single topic."]], "question": "Which days did I say I can study?", "expect_all": ["tuesday", "thursday"]},
+    {"id": "l07", "early": [["I think the Calvin cycle needs light directly, right?", "Not directly. The Calvin cycle uses the ATP and NADPH made in the light reactions, which is why it stops soon after the light goes."]], "question": "What did you correct me on earlier?", "expect_any": ["calvin"]},
+    {"id": "l08", "early": [["I'm working from chapter 7 of OpenStax Biology 2e.", "Chapter 7 covers cellular respiration. I'll tie what we cover to its sections so you can find it again."]], "question": "Which chapter did I say I was reading?", "expect_any": ["chapter 7", "ch. 7", "ch 7"]}
+  ]
+}

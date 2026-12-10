@@ -3,6 +3,7 @@ import { Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ChangeEmailForm } from '@/features/auth/components/ChangeEmailForm'
 import { ChangePasswordForm } from '@/features/auth/components/ChangePasswordForm'
+import { DeleteAccountDialog } from '@/features/auth/components/DeleteAccountDialog'
 import { cardClass } from '@/lib/styles'
 import { cn } from '@/lib/utils'
 import { SettingRow } from './SettingRow'
@@ -13,6 +14,7 @@ type Editing = 'email' | 'password' | null
 export function AccountSection({ email }: { email: string }) {
   const [editing, setEditing] = useState<Editing>(null)
   const [done, setDone] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const finish = (message: string) => {
     setEditing(null)
@@ -55,7 +57,15 @@ export function AccountSection({ email }: { email: string }) {
           </SettingRow>
           {editing === 'password' && <ChangePasswordForm onCancel={() => setEditing(null)} onDone={() => finish('Your password was changed. Other devices were signed out.')} />}
         </div>
+        <div className="py-4">
+          <SettingRow id="r-delete" title="Delete account" description="Deletes your Study Spaces, Notes, Flashcards and everything else, for good.">
+            <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => setDeleting(true)}>
+              Delete account
+            </Button>
+          </SettingRow>
+        </div>
       </div>
+      <DeleteAccountDialog open={deleting} onOpenChange={setDeleting} />
     </section>
   )
 }

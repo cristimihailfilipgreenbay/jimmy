@@ -111,6 +111,7 @@ def build_agent(
     flashcards: bool = False,
     preferences: str = "",
     tutor: TutorSettings | None = None,
+    coverage: str = "",
 ):
     """`library`: the Space has a Subject Library attached and switched on.
     `learned`: the Space has Learned Material.
@@ -144,7 +145,14 @@ def build_agent(
         model or make_model(tutor),
         tools=tools,
         system_prompt=build_prompt(
-            library, wikipedia, use_tavily, learned, compare, flashcards, preferences
+            library,
+            wikipedia,
+            use_tavily,
+            learned,
+            compare,
+            flashcards,
+            preferences,
+            coverage,
         ),
         middleware=[
             ModelCallLimitMiddleware(run_limit=MAX_MODEL_CALLS, exit_behavior="error"),

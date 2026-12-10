@@ -127,6 +127,7 @@ def run_turn(
     compare_model=None,
     preferences: str = "",
     tutor: TutorSettings | None = None,
+    coverage: str = "",
 ) -> Iterator[Event]:
     """Stream the answer, then store it. Never raises: failures become `error` events."""
     sources = RunSources()
@@ -143,6 +144,7 @@ def run_turn(
             flashcards=True,
             preferences=preferences,
             tutor=tutor,
+            coverage=coverage,
         )
     except ModelNotConfigured as exc:
         yield Event("error", {"code": "upstream_unavailable", "message": str(exc)})
@@ -175,6 +177,7 @@ def resume_turn(
     compare_model=None,
     preferences: str = "",
     tutor: TutorSettings | None = None,
+    coverage: str = "",
 ) -> Iterator[Event]:
     """Continue a paused turn with the Student's decision."""
     sources = RunSources()
@@ -191,6 +194,7 @@ def resume_turn(
             flashcards=True,
             preferences=preferences,
             tutor=tutor,
+            coverage=coverage,
         )
     except ModelNotConfigured as exc:
         yield Event("error", {"code": "upstream_unavailable", "message": str(exc)})

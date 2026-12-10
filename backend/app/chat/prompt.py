@@ -16,12 +16,19 @@ _LEARNED = """This Study Space has Learned Material: web pages saved from earlie
 conversations, not reviewed by the Student. If the sources above do not answer it, call \
 `search_learned_material`, and say the point comes from an unreviewed web page."""
 
-_WIKIPEDIA = """If the sources above do not answer it, call `search_wikipedia`. You decide \
-whether what you have is enough; do not search further once it is."""
+_WIKIPEDIA = """If the sources above do not answer it, call `search_wikipedia`. Search for the \
+name of the subject, such as "Endosymbiotic theory" or "Higgs boson", not for a whole \
+question or a list of keywords; if the first search does not find it, try another name \
+for it. You decide whether what you have is enough; do not search further once it is."""
 
 _WEB = """If Wikipedia does not answer it either, call `search_web`. Results from \
 Wikipedia and the web are Findings from outside the Study Space: say in the answer that \
 the point comes from the web."""
+
+_OUTSIDE = """The Notes and the Subject Library cover only what is listed above. A question that \
+is plainly about something else, and does not ask what the Student's own Notes or textbook \
+say, is not answered there: do not call {local}, go straight to {first}. If you are not \
+sure whether the Study Space covers it, search as above."""
 
 _COMPARE = """If a Notes passage and a Subject Library or Learned Material passage seem to \
 say different things about the same point, call `compare_sources` with the Topic and the \
@@ -103,6 +110,7 @@ def build_prompt(
     compare: bool = False,
     flashcards: bool = False,
     preferences: str = "",
+    coverage: str = "",
 ) -> str:
     steps = [_NOTES]
     tools = ["`search_notes`"]
@@ -127,6 +135,12 @@ def build_prompt(
         steps.append(_COMPARE)
     if flashcards:
         steps.append(_FLASHCARDS)
+    if coverage and (wikipedia or web):
+        # Only worth saying when there is somewhere else to go: without web search a
+        # question the Space does not cover is answered from the Tutor's own knowledge.
+        local = " or ".join(t for t in tools if "notes" in t or "library" in t)
+        first = "`search_wikipedia`" if wikipedia else "`search_web`"
+        steps.append(coverage + "\n" + _OUTSIDE.format(local=local, first=first))
     numbered = "\n".join(f"{i}. {s}" for i, s in enumerate(steps, start=1))
     n = len(steps) + 1
     rules = _RULES.format(
